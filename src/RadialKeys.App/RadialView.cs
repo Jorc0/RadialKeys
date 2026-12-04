@@ -27,7 +27,7 @@ internal sealed class RadialView : FrameworkElement
     private const double StickGlyphOffset = 36;
 
     private readonly RingGeometry geometry;
-    private readonly Dictionary<(string, double, Brush), FormattedText> texts = [];
+    private readonly Dictionary<(string, double, Brush), (FormattedText Text, Vector Ink)> texts = [];
     private readonly StreamGeometry[] segments;
     private Theme theme = new();
     private Palette palette;
@@ -101,7 +101,7 @@ internal sealed class RadialView : FrameworkElement
         if (Echo.Length == 0)
             DrawText(dc, Labels.Hint, Point(g.Echo.Center), 14, p.Muted);
         else
-            DrawText(dc, (Echo.Length > EchoVisible ? "…" + Echo[^EchoVisible..] : Echo) + "▏", Point(g.Echo.Center), 18, p.Text);
+            DrawText(dc, (Echo.Length > EchoVisible ? "…" + Echo[^EchoVisible..] : Echo) + "▏", Point(g.Echo.Center), 18, p.Text, cache: false);
 
         dc.DrawEllipse(p.Disc, p.DiscPen, center, RingGeometry.DiscRadius, RingGeometry.DiscRadius);
 
@@ -113,7 +113,7 @@ internal sealed class RadialView : FrameworkElement
 
         var hubHover = Hit.Kind == HitKind.Hub;
         dc.DrawEllipse(hubHover ? p.PetalHover : p.Hub, hubHover ? p.AccentPen : p.DiscPen, center, RingGeometry.HubRadius, RingGeometry.HubRadius);
-        DrawText(dc, PageName, center + new Vector(0, -9), 20, p.HubText);
+        DrawText(dc, PageName, center + new Vector(0, -9), 20, p.HubText, ink: true);
         for (var i = 0; i < PageCount; i++)
         {
             var dot = center + new Vector((i - ((PageCount - 1) / 2.0)) * 11, 17);
@@ -158,18 +158,18 @@ internal sealed class RadialView : FrameworkElement
                 // The chosen group spreads its keys out to fit a hint between each key and the middle.
                 var center = geometry.PetalCenter(petal);
                 var direction = (geometry.GlyphCenter(petal, slot) - center) * (1 / RingGeometry.GlyphOffset);
-                DrawText(dc, label, Point(center + (direction * StickGlyphOffset)), theme.FontSize + 2, p.Key);
+                DrawText(dc, label, Point(center + (direction * StickGlyphOffset)), theme.FontSize + 2, p.Key, ink: true);
                 DrawMouseHint(dc, Point(center + (direction * MouseHintOffset)), slot);
             }
             else if (hovered && Hit.Slot == slot)
             {
                 var radius = Math.Min(theme.HoverFontSize * 0.75, RingGeometry.GlyphOffset * 0.8);
                 dc.DrawEllipse(p.KeyHoverBackground, null, glyph, radius, radius);
-                DrawText(dc, label, glyph, theme.HoverFontSize, p.KeyHover);
+                DrawText(dc, label, glyph, theme.HoverFontSize, p.KeyHover, ink: true);
             }
             else
             {
-                DrawText(dc, label, glyph, theme.FontSize, p.Key);
+                DrawText(dc, label, glyph, theme.FontSize, p.Key, ink: true);
             }
         }
     }
@@ -231,18 +231,28 @@ internal sealed class RadialView : FrameworkElement
         dc.DrawEllipse(null, p.PointerPen, at, r, r);
     }
 
-    private void DrawText(DrawingContext dc, string text, Point center, double size, Brush brush)
+    /// <summary>
+    /// Centers text on <paramref name="center"/>. With <paramref name="ink"/>, by the drawn glyphs rather than the
+    /// line box, which keeps single characters centered regardless of ascenders, descenders and side bearings.
+    /// Text that changes constantly (the typed echo) is not cached.
+    /// </summary>
+    private void DrawText(DrawingContext dc, string text, Point center, double size, Brush brush, bool ink = false, bool cache = true)
     {
         if (text.Length == 0)
             return;
 
-        if (!texts.TryGetValue((text, size, brush), out var formatted))
+        if (!texts.TryGetValue((text, size, brush), out var entry))
         {
-            formatted = new FormattedText(text, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, typeface, size, brush, VisualTreeHelper.GetDpi(this).PixelsPerDip);
-            texts[(text, size, brush)] = formatted;
+            var formatted = new FormattedText(text, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, typeface, size, brush, VisualTreeHelper.GetDpi(this).PixelsPerDip);
+            var bounds = ink || cache ? formatted.BuildGeometry(new Point()).Bounds : System.Windows.Rect.Empty;
+            var inkCenter = bounds.IsEmpty ? new Vector(formatted.Width / 2, formatted.Height / 2) : new Vector(bounds.X + (bounds.Width / 2), bounds.Y + (bounds.Height / 2));
+            entry = (formatted, inkCenter);
+            if (cache)
+                texts[(text, size, brush)] = entry;
         }
 
-        dc.DrawText(formatted, new Point(center.X - (formatted.Width / 2), center.Y - (formatted.Height / 2)));
+        var offset = ink ? entry.Ink : new Vector(entry.Text.Width / 2, entry.Text.Height / 2);
+        dc.DrawText(entry.Text, center - offset);
     }
 
     private StreamGeometry Segment(int petal)
