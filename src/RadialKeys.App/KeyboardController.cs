@@ -186,7 +186,10 @@ internal sealed class KeyboardController : IDisposable
         _ => null,
     };
 
-    /// <summary>In stick mode the button picks a key of the selected group; at the center it types a space, closes or turns the page.</summary>
+    /// <summary>
+    /// In stick mode the button picks a key of the selected group; at the center it types a space, deletes or
+    /// turns the page. Deleting lives here rather than only on a side button because mouse software often remaps those.
+    /// </summary>
     private void PressStick(Slot slot)
     {
         if (selector.Sector != RadialSelector.Center)
@@ -203,7 +206,7 @@ internal sealed class KeyboardController : IDisposable
                 Emit(KeyToken.FromText(" "));
                 break;
             case Slot.Right:
-                Close();
+                Emit(KeyToken.FromKey(NamedKey.Backspace));
                 break;
             case Slot.Up:
                 ChangePage(-1);

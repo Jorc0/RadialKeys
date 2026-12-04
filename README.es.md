@@ -25,9 +25,9 @@ Pulsa el atajo (por defecto `Ctrl+Alt+Shift+K`; lo ideal es asignarlo a un botó
 
 | Entrada | Con un grupo elegido | En el centro |
 |---|---|---|
-| Clic izquierdo / derecho | tecla de la izquierda / derecha | espacio / cerrar |
+| Clic izquierdo / derecho | tecla de la izquierda / derecha | espacio / borrar |
 | Rueda arriba / abajo | tecla de arriba / abajo | página anterior / siguiente |
-| `Esc` | cerrar | cerrar |
+| `Esc` o el atajo otra vez | cerrar | cerrar |
 
 En los dos modos:
 

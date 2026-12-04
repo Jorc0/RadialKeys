@@ -25,9 +25,9 @@ Press the hotkey (default `Ctrl+Alt+Shift+K`, ideally mapped to a mouse button i
 
 | Input | Group selected | Center |
 |---|---|---|
-| Left / right click | left / right key | space / close |
+| Left / right click | left / right key | space / Backspace |
 | Wheel up / down | top / bottom key | previous / next page |
-| `Esc` | close | close |
+| `Esc` or the hotkey again | close | close |
 
 In both modes:
 
