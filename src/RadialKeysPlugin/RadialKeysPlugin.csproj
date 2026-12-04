@@ -1,0 +1,52 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RootNamespace>Loupedeck.RadialKeysPlugin</RootNamespace>
+    <AssemblyName>RadialKeysPlugin</AssemblyName>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <PluginShortName>RadialKeys</PluginShortName>
+    <PluginDir>$(LocalAppData)\Logi\LogiPluginService\Plugins\</PluginDir>
+    <PluginRoot>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..\bin\plugin\$(Configuration)\'))</PluginRoot>
+    <AppOutput>$([System.IO.Path]::GetFullPath('$(MSBuildThisFileDirectory)..\..\bin\app\$(Configuration)\'))</AppOutput>
+    <OutputPath>$(PluginRoot)bin\</OutputPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="LogiPluginApi" Version="6.*" ExcludeAssets="runtime;native" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\RadialKeys.Core\RadialKeys.Core.csproj" />
+    <ProjectReference Include="..\RadialKeys.App\RadialKeys.App.csproj" ReferenceOutputAssembly="false" Private="false" />
+  </ItemGroup>
+
+  <!-- LogiPluginApi brings StyleCop in transitively; this repository follows .editorconfig instead. -->
+  <Target Name="DropStyleCop" BeforeTargets="CoreCompile">
+    <ItemGroup>
+      <Analyzer Remove="@(Analyzer)" Condition="$([System.String]::new('%(Identity)').ToLowerInvariant().Contains('stylecop'))" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="CopyPackage" AfterTargets="Build">
+    <ItemGroup>
+      <PackageFiles Include="package\**\*" />
+      <AppFiles Include="$(AppOutput)**\*" Exclude="$(AppOutput)**\*.pdb" />
+    </ItemGroup>
+    <Copy SourceFiles="@(PackageFiles)" DestinationFolder="$(PluginRoot)%(RecursiveDir)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(AppFiles)" DestinationFolder="$(OutputPath)app\%(RecursiveDir)" SkipUnchangedFiles="true" />
+  </Target>
+
+  <Target Name="LinkPlugin" AfterTargets="CopyPackage" Condition="'$(Configuration)' == 'Debug'">
+    <WriteLinesToFile File="$(PluginDir)$(AssemblyName).link" Lines="$(PluginRoot)" Overwrite="true" />
+    <Exec Command="start loupedeck:plugin/$(PluginShortName)/reload" ContinueOnError="true" />
+    <Message Text="Plugin linked: $(PluginDir)$(AssemblyName).link -> $(PluginRoot)" Importance="High" />
+  </Target>
+
+  <Target Name="UnlinkPlugin" AfterTargets="CoreClean">
+    <Delete Files="$(PluginDir)$(AssemblyName).link" />
+    <RemoveDir Directories="$(PluginRoot)" />
+  </Target>
+
+</Project>

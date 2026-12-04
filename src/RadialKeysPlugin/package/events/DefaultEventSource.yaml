@@ -1,0 +1,18 @@
+displayName: RadialKeys
+description: Haptic feedback for the radial keyboard
+
+events:
+  - name: rk_open
+    displayName: Keyboard opened
+  - name: rk_close
+    displayName: Keyboard closed
+  - name: rk_hover
+    displayName: Petal selected
+  - name: rk_type
+    displayName: Character typed
+  - name: rk_erase
+    displayName: Character erased
+  - name: rk_page
+    displayName: Page changed
+  - name: rk_send
+    displayName: Enter pressed

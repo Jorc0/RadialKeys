@@ -1,0 +1,19 @@
+{
+  "app.name": "RadialKeys",
+  "tray.open": "Abrir teclado",
+  "tray.layout": "Distribución",
+  "tray.settings": "Abrir carpeta de ajustes",
+  "tray.reload": "Recargar ajustes",
+  "tray.exit": "Salir",
+  "page.lower": "abc",
+  "page.upper": "ABC",
+  "page.symbols": "123",
+  "page.accents": "áéí",
+  "hint.petal": "Pétalo: clic ◀ · clic derecho ▶ · rueda ▲▼",
+  "hint.center": "Centro: clic espacio · clic derecho cerrar · rueda página",
+  "hint.buttons": "Atrás ⌫ · Adelante espacio · Central ⏎",
+  "notice.ready": "Listo. Pulsa {0} para abrir el teclado.",
+  "error.hotkey": "No se pudo registrar el atajo {0}. Puede que otro programa lo esté usando.",
+  "error.layout": "No se pudo cargar la distribución «{0}»: {1}",
+  "error.settings": "No se pudo leer el archivo de ajustes: {0}"
+}

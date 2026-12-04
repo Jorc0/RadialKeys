@@ -1,0 +1,15 @@
+haptics:
+  rk_open:
+    DEFAULT: damp_state_change
+  rk_close:
+    DEFAULT: subtle_collision
+  rk_hover:
+    DEFAULT: subtle_collision
+  rk_type:
+    DEFAULT: sharp_state_change
+  rk_erase:
+    DEFAULT: damp_collision
+  rk_page:
+    DEFAULT: sharp_collision
+  rk_send:
+    DEFAULT: completed

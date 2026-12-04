@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/RadialKeys.App/RadialKeys.App.csproj" />
+    <Project Path="src/RadialKeys.Core/RadialKeys.Core.csproj" />
+    <Project Path="src/RadialKeysPlugin/RadialKeysPlugin.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/RadialKeys.Core.Tests/RadialKeys.Core.Tests.csproj" />
+  </Folder>
+</Solution>

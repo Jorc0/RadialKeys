@@ -1,0 +1,15 @@
+bin/
+obj/
+.vs/
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+*.user
+*.suo
+*.binlog
+TestResults/
+artifacts/
+*.lplug4
+.DS_Store
+Thumbs.db

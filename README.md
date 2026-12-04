@@ -1,0 +1,102 @@
+# RadialKeys
+
+*[Leer en español](README.es.md)*
+
+A radial on-screen keyboard you drive with the mouse alone, in the spirit of the "daisywheel" keyboards of game consoles. It types into whatever window has focus, games included, and never steals that focus. With a Logitech MX Master 4 every petal, key and page change can be felt through the mouse's haptic motor.
+
+> Status: early prototype (0.1). It works locally on Windows; expect rough edges.
+
+## How it works
+
+Press the hotkey (default `Ctrl+Alt+Shift+K`, ideally mapped to a mouse button in Logi Options+). A ring of eight petals appears around the cursor, which stays still. Move the mouse towards a petal to select it, then:
+
+| Input | Petal selected | Center (no petal) |
+|---|---|---|
+| Left click | left character | space |
+| Right click | right character | close |
+| Wheel up / down | top / bottom character | previous / next page |
+| Back side button | Backspace | Backspace |
+| Forward side button | space | space |
+| Middle click | Enter (closes by default) | Enter |
+| Horizontal wheel | ← / → | ← / → |
+
+While the ring is open, every mouse event is swallowed so the game underneath does not react. Buttons held before opening are released normally, so nothing gets stuck.
+
+Characters available on the active keyboard layout are sent as scan codes (understood by games that read raw keyboard input); anything else is sent as Unicode.
+
+## Pieces
+
+| Project | What it is |
+|---|---|
+| `src/RadialKeys.App` | The keyboard: WPF overlay, low-level mouse hook, input injection, tray icon, hotkey. Runs on its own. |
+| `src/RadialKeysPlugin` | Logi Actions SDK plugin: starts the app, adds a "Radial keyboard" action for the Actions Ring and plays haptic events on the MX Master 4. |
+| `src/RadialKeys.Core` | Layouts, translations, radial selection maths, settings and the pipe protocol. |
+| `tests/RadialKeys.Core.Tests` | Unit tests for the core. |
+
+The app and the plugin talk over a per-session named pipe (`RadialKeys-<session>`) with one UTF-8 line per message: the plugin sends `toggle`, `open`, `close` or `quit`; the app answers with `haptic <event>`.
+
+## Build and run
+
+Requirements: Windows 10/11, the .NET 10 SDK, and Logi Options+ with Logi Plugin Service 6.4+ for the plugin.
+
+```powershell
+dotnet build RadialKeys.slnx
+dotnet test RadialKeys.slnx
+```
+
+A Debug build links the plugin into Logi Plugin Service (`%LOCALAPPDATA%\Logi\LogiPluginService\Plugins\RadialKeysPlugin.link`) and asks it to reload; the plugin then starts the app. Unsigned plugins only load with developer mode on: `logiplugintool devmode set true` ([LogiPluginTool](https://logitech.github.io/actions-sdk-docs/csharp/plugin-development/introduction/)). `scripts/dev.ps1 -Test` stops the running app, rebuilds and tests in one go.
+
+Without Logi software, run `bin/app/Debug/RadialKeys.exe` directly; everything except haptics works.
+
+Command line: `RadialKeys.exe --toggle | --open | --close | --quit` forwards the command to the running instance.
+
+## Configuration
+
+Settings, logs and your own layouts and translations live in `%APPDATA%\RadialKeys` (or in `RADIALKEYS_HOME` if that variable is set). `settings.json` is created on first run:
+
+| Key | Default | Meaning |
+|---|---|---|
+| `language` | `auto` | UI language (`auto` follows Windows). |
+| `layout` | `auto` | Layout id (`auto` follows the UI language). |
+| `hotkey` | `Ctrl+Alt+Shift+K` | Global hotkey; any WPF key name, e.g. `F13`. |
+| `anchor` | `cursor` | `cursor` or `center` of the monitor. |
+| `inputMode` | `auto` | `auto` (scan codes when possible) or `unicode`. |
+| `travel` | `140` | Mouse travel, in pixels, for a full petal deflection. |
+| `deadzone` | `0.35` | Fraction of `travel` that still counts as the center. |
+| `closeAfterEnter` | `true` | Close the ring after Enter. |
+| `scale` | `1.0` | Size of the ring. |
+
+Use "Reload settings" in the tray menu after editing.
+
+## Translating and adding layouts
+
+Both are plain JSON, loaded at runtime; no rebuild needed. Drop a file in `layouts/` or `locales/` next to the executable, or in your settings folder to override a bundled one.
+
+- **Translations** (`assets/locales/<culture>.json`): copy `en.json` and translate the values. Missing keys fall back to English; `es-AR` falls back to `es`, then `en`.
+- **Layouts** (`assets/layouts/<id>.json`): a list of pages, each with exactly 8 petals (clockwise from the top) of up to 4 entries in the order *left click, right click, wheel up, wheel down*. An entry is literal text, `""` for nothing, or a key name in braces: `{Enter}`, `{Backspace}`, `{Tab}`, `{Escape}`, `{Space}`, `{Left}`, `{Right}`, `{Up}`, `{Down}`, `{Home}`, `{End}`, `{Delete}`. A page can be derived from an earlier one with `"from": "lower", "transform": "upper"`.
+
+The plugin's own strings are translated with XLIFF files in `src/RadialKeysPlugin/package/localization` (see the [SDK localization guide](https://logitech.github.io/actions-sdk-docs/csharp/plugin-features/plugin-localization/)).
+
+## Haptic events
+
+| Event | When | Default waveform |
+|---|---|---|
+| `rk_open` | ring opens | damp state change |
+| `rk_close` | ring closes | subtle collision |
+| `rk_hover` | a new petal is selected | subtle collision |
+| `rk_type` | a character or key is sent | sharp state change |
+| `rk_erase` | Backspace | damp collision |
+| `rk_page` | page change | sharp collision |
+| `rk_send` | Enter | completed |
+
+Waveforms can be changed in `src/RadialKeysPlugin/package/events/extra/eventMapping.yaml`.
+
+## Known limits
+
+- Exclusive fullscreen hides any overlay; use borderless windowed mode.
+- Windows does not let a normal process send input to an elevated one: if the game runs as administrator, RadialKeys must too.
+- Anti-cheat systems may treat injected input differently; check the rules of each game.
+
+## License
+
+[MIT](LICENSE)

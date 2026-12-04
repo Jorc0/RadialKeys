@@ -1,0 +1,23 @@
+type: plugin4
+name: RadialKeys
+displayName: RadialKeys
+description: Radial on-screen keyboard driven by the mouse alone, with haptic feedback on the MX Master 4. Types into any window, games included.
+icon256x256: Icon256x256.png
+pluginFileName: RadialKeysPlugin.dll
+version: 0.1.0
+author: RadialKeys contributors
+copyright: Copyright © 2026 RadialKeys contributors.
+
+pluginFolderWin: bin
+
+supportedDevices:
+  - ActionsRing
+  - LoupedeckCtFamily
+
+pluginCapabilities:
+  - HasHapticMapping
+
+minimumLoupedeckVersion: 6.4
+
+license: MIT
+licenseUrl: https://opensource.org/licenses/MIT

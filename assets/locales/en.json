@@ -1,0 +1,19 @@
+{
+  "app.name": "RadialKeys",
+  "tray.open": "Open keyboard",
+  "tray.layout": "Layout",
+  "tray.settings": "Open settings folder",
+  "tray.reload": "Reload settings",
+  "tray.exit": "Exit",
+  "page.lower": "abc",
+  "page.upper": "ABC",
+  "page.symbols": "123",
+  "page.accents": "áéí",
+  "hint.petal": "Petal: click ◀ · right click ▶ · wheel ▲▼",
+  "hint.center": "Center: click space · right click close · wheel page",
+  "hint.buttons": "Back ⌫ · Forward space · Middle ⏎",
+  "notice.ready": "Ready. Press {0} to open the keyboard.",
+  "error.hotkey": "Could not register the hotkey {0}. Another program may be using it.",
+  "error.layout": "Could not load layout \"{0}\": {1}",
+  "error.settings": "Could not read the settings file: {0}"
+}

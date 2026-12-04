@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xliff version="1.2">
+  <file original="$RadialKeys___@general" source-language="en-US" target-language="es-ES" datatype="plaintext">
+    <body>
+      <group id="@general">
+        <trans-unit id="$RadialKeys___General___ResetDisplayNameTemplate" translate="yes" approved="yes">
+          <source>Reset %</source>
+          <target state="final">Restablecer %</target>
+        </trans-unit>
+      </group>
+      <group id="@modes">
+        <trans-unit id="$RadialKeys___ModeName___main" translate="yes" approved="yes">
+          <source>Main</source>
+          <target state="final">Principal</target>
+        </trans-unit>
+      </group>
+      <group id="@resources" />
+    </body>
+  </file>
+  <file original="$RadialKeys___main" source-language="en-US" target-language="es-ES" datatype="plaintext">
+    <body>
+      <group id="@commands">
+        <trans-unit id="$RadialKeys___Loupedeck.RadialKeysPlugin.ToggleKeyboardCommand" translate="yes" approved="yes">
+          <source>Radial keyboard</source>
+          <target state="final">Teclado radial</target>
+        </trans-unit>
+        <trans-unit id="$RadialKeys___Loupedeck.RadialKeysPlugin.ToggleKeyboardCommand###description" translate="yes" approved="yes">
+          <source>Opens or closes the radial keyboard</source>
+          <target state="final">Abre o cierra el teclado radial</target>
+        </trans-unit>
+        <trans-unit id="$RadialKeys___#DynamicFolder" translate="yes" approved="yes">
+          <source>Dynamic Folder</source>
+          <target state="final">Carpeta dinámica</target>
+        </trans-unit>
+      </group>
+      <group id="@adjustments" />
+      <group id="@groups">
+        <trans-unit id="$RadialKeys___GroupName___11C685C7BBFAD4A00008" translate="yes" approved="yes">
+          <source>Keyboard</source>
+          <target state="final">Teclado</target>
+        </trans-unit>
+      </group>
+    </body>
+  </file>
+</xliff>
