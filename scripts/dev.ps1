@@ -1,8 +1,8 @@
 #requires -Version 5.1
 <#
 .SYNOPSIS
-Stops the running app, builds the solution (which links and reloads the Logi plugin) and optionally runs the tests.
-The Logi plugin starts the freshly built app again within a few seconds.
+Builds the solution and optionally runs the tests. The build stops the running app, links and reloads
+the Logi plugin, and the plugin starts the freshly built app again.
 #>
 param(
     [switch]$Test,
@@ -10,20 +10,12 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$root = Split-Path $PSScriptRoot -Parent
-$exe = Join-Path $root 'bin\plugin\Debug\bin\app\RadialKeys.exe'
+$solution = Join-Path (Split-Path $PSScriptRoot -Parent) 'RadialKeys.slnx'
 
-$running = Get-Process RadialKeys -ErrorAction SilentlyContinue
-if ($running) {
-    if (Test-Path $exe) { & $exe --quit }
-    $running | Wait-Process -Timeout 5 -ErrorAction SilentlyContinue
-    Get-Process RadialKeys -ErrorAction SilentlyContinue | Stop-Process -Force
-}
-
-& $Dotnet build (Join-Path $root 'RadialKeys.slnx') -nologo -v q
+& $Dotnet build $solution -nologo -v q
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
 if ($Test) {
-    & $Dotnet test (Join-Path $root 'RadialKeys.slnx') --no-build -nologo -v q
+    & $Dotnet test $solution --no-build -nologo -v q
     exit $LASTEXITCODE
 }

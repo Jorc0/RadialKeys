@@ -1,0 +1,32 @@
+{
+  "id": "flat-light",
+  "name": "Flat light",
+  "fontFamily": "Segoe UI",
+  "fontWeight": "Normal",
+  "borderWidth": 0,
+  "hoverBorderWidth": 0,
+  "cornerRadius": 8,
+  "colors": {
+    "panel": "#FFF6F8FA",
+    "panelBorder": "#00000000",
+    "text": "#FF1F2328",
+    "muted": "#FF656D76",
+    "disc": "#FFF6F8FA",
+    "discBorder": "#00000000",
+    "petal": "#FFEAEEF2",
+    "petalBorder": "#00000000",
+    "petalHover": "#FFDDF4FF",
+    "key": "#FF1F2328",
+    "keyHover": "#FFFFFFFF",
+    "keyHoverBackground": "#FF0969DA",
+    "hub": "#FFFFFFFF",
+    "hubText": "#FF1F2328",
+    "accent": "#FF0969DA",
+    "button": "#FFEAEEF2",
+    "buttonHover": "#FFDDF4FF",
+    "buttonText": "#FF1F2328",
+    "close": "#FFCF222E",
+    "pointer": "#FF0969DA",
+    "pointerBorder": "#FFFFFFFF"
+  }
+}

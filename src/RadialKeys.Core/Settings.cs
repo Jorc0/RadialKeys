@@ -27,9 +27,9 @@ public sealed class AppSettings
 
     public InputMode InputMode { get; set; } = InputMode.Auto;
 
-    public double Travel { get; set; } = 140;
+    public string Theme { get; set; } = "default";
 
-    public double Deadzone { get; set; } = 0.35;
+    public double PointerSpeed { get; set; } = 1.0;
 
     public bool CloseAfterEnter { get; set; } = true;
 
@@ -37,8 +37,7 @@ public sealed class AppSettings
 
     public AppSettings Normalize()
     {
-        Travel = Math.Clamp(Travel, 30, 1000);
-        Deadzone = Math.Clamp(Deadzone, 0.05, 0.9);
+        PointerSpeed = Math.Clamp(PointerSpeed, 0.2, 5);
         Scale = Math.Clamp(Scale, 0.5, 3);
         return this;
     }
@@ -99,6 +98,8 @@ public static class AppPaths
     public static string Layouts(string root) => Path.Combine(root, "layouts");
 
     public static string Locales(string root) => Path.Combine(root, "locales");
+
+    public static string Themes(string root) => Path.Combine(root, "themes");
 }
 
 [Flags]

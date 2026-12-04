@@ -5,12 +5,17 @@ using static RadialKeys.App.Native;
 
 namespace RadialKeys.App;
 
+internal static class HotkeyIds
+{
+    public const int Toggle = 1;
+    public const int Escape = 2;
+}
+
 internal sealed class HotkeyListener : IDisposable
 {
-    private const int Id = 0x524B;
     private static readonly IntPtr MessageOnlyParent = new(-3);
     private readonly HwndSource source;
-    private bool registered;
+    private readonly HashSet<int> registered = [];
 
     public HotkeyListener()
     {
@@ -18,30 +23,33 @@ internal sealed class HotkeyListener : IDisposable
         source.AddHook(WndProc);
     }
 
-    public event Action? Pressed;
+    public event Action<int>? Pressed;
 
-    public bool Register(HotkeySpec spec)
+    public bool Register(int id, HotkeySpec spec) =>
+        TryVirtualKey(spec.Key, out var vk) && Register(id, (uint)spec.Modifiers, vk);
+
+    public bool Register(int id, uint modifiers, uint vk)
     {
-        Unregister();
-        if (!TryVirtualKey(spec.Key, out var vk))
+        Unregister(id);
+        if (!RegisterHotKey(source.Handle, id, modifiers | MOD_NOREPEAT, vk))
             return false;
 
-        registered = RegisterHotKey(source.Handle, Id, (uint)spec.Modifiers | MOD_NOREPEAT, vk);
-        return registered;
+        registered.Add(id);
+        return true;
+    }
+
+    public void Unregister(int id)
+    {
+        if (registered.Remove(id))
+            UnregisterHotKey(source.Handle, id);
     }
 
     public void Dispose()
     {
-        Unregister();
+        foreach (var id in registered.ToArray())
+            Unregister(id);
         source.RemoveHook(WndProc);
         source.Dispose();
-    }
-
-    private void Unregister()
-    {
-        if (registered)
-            UnregisterHotKey(source.Handle, Id);
-        registered = false;
     }
 
     private static bool TryVirtualKey(string name, out uint vk)
@@ -60,10 +68,11 @@ internal sealed class HotkeyListener : IDisposable
 
     private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
-        if (msg == WM_HOTKEY && wParam.ToInt32() == Id)
+        var id = wParam.ToInt32();
+        if (msg == WM_HOTKEY && registered.Contains(id))
         {
             handled = true;
-            Pressed?.Invoke();
+            Pressed?.Invoke(id);
         }
 
         return IntPtr.Zero;

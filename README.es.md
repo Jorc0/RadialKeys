@@ -2,27 +2,31 @@
 
 *[Read in English](README.md)*
 
-Un teclado en pantalla radial que se maneja solo con el ratón, como los teclados en «margarita» de las consolas. Escribe en la ventana que tenga el foco, juegos incluidos, y nunca le quita ese foco. Con un Logitech MX Master 4, cada pétalo, tecla y cambio de página se nota en el motor háptico del ratón.
+Un teclado en pantalla radial que se maneja solo con el ratón, como los teclados en «margarita» de las consolas. Escribe en la ventana que tenga el foco, juegos incluidos, y nunca le quita ese foco. Con un Logitech MX Master 4, cada tecla, botón y cambio de página se nota en el motor háptico del ratón.
 
 > Estado: prototipo (0.1). Funciona en local en Windows; todavía tiene asperezas.
 
 ## Cómo se usa
 
-Pulsa el atajo (por defecto `Ctrl+Alt+Shift+K`; lo ideal es asignarlo a un botón del ratón en Logi Options+). Aparece un anillo de ocho pétalos alrededor del cursor, que se queda quieto. Mueve el ratón hacia un pétalo para elegirlo y luego:
+Pulsa el atajo (por defecto `Ctrl+Alt+Shift+K`; lo ideal es asignarlo a un botón del ratón en Logi Options+). El teclado aparece alrededor del cursor con su propio puntero: mueve el ratón hasta una tecla y haz clic, como en cualquier teclado en pantalla. Cada punto del anillo pertenece a la tecla más cercana, así que es difícil fallar.
 
-| Entrada | Con un pétalo elegido | En el centro (sin pétalo) |
-|---|---|---|
-| Clic izquierdo | carácter de la izquierda | espacio |
-| Clic derecho | carácter de la derecha | cerrar |
-| Rueda arriba / abajo | carácter de arriba / abajo | página anterior / siguiente |
-| Botón lateral atrás | Retroceso | Retroceso |
-| Botón lateral adelante | espacio | espacio |
-| Clic central | Intro (cierra, por defecto) | Intro |
-| Rueda horizontal | ← / → | ← / → |
+| Entrada | Qué hace |
+|---|---|
+| Clic izquierdo | pulsa lo que hay bajo el puntero: una tecla, el centro (página siguiente) o un botón |
+| Botones Borrar / Espacio / Intro / Cerrar | lo que dicen |
+| Clic fuera del teclado, clic derecho o `Esc` | cerrar |
+| Rueda | página anterior / siguiente |
+| Botones laterales atrás / adelante | Retroceso / espacio |
+| Clic central | Intro (cierra, por defecto) |
+| Rueda horizontal | ← / → |
 
-Mientras el anillo está abierto, se tragan todos los eventos del ratón para que el juego de debajo no reaccione. Los botones que ya estaban pulsados al abrirlo se sueltan con normalidad: no se queda nada enganchado.
+Mientras el teclado está abierto, el cursor de verdad se queda quieto y se tragan todos los eventos del ratón, para que el juego de debajo no reaccione. Los botones que ya estaban pulsados al abrirlo se sueltan con normalidad: no se queda nada enganchado.
 
 Los caracteres que existen en la distribución de teclado activa se mandan como códigos de escaneo (los entienden los juegos que leen el teclado en bruto); el resto, como Unicode.
+
+![Temas incluidos](docs/images/themes.png)
+
+Trae cinco temas (predeterminado, futurista, plano claro, plano oscuro y alto contraste), y hacer uno propio es un archivo JSON: ver [docs/THEMES.es.md](docs/THEMES.es.md).
 
 ## Piezas
 
@@ -30,7 +34,7 @@ Los caracteres que existen en la distribución de teclado activa se mandan como 
 |---|---|
 | `src/RadialKeys.App` | El teclado: ventana superpuesta WPF, gancho de ratón de bajo nivel, envío de teclas, icono de bandeja y atajo. Funciona por sí solo. |
 | `src/RadialKeysPlugin` | Plugin del Logi Actions SDK: arranca la app, añade la acción «Teclado radial» para el Actions Ring y reproduce los eventos hápticos en el MX Master 4. |
-| `src/RadialKeys.Core` | Distribuciones, traducciones, cálculo de la selección radial, ajustes y protocolo de la tubería. |
+| `src/RadialKeys.Core` | Distribuciones, temas, traducciones, geometría del teclado y detección de lo que hay bajo el puntero, ajustes y protocolo de la tubería. |
 | `tests/RadialKeys.Core.Tests` | Pruebas unitarias del núcleo. |
 
 La app y el plugin hablan por una tubería con nombre por sesión (`RadialKeys-<sesión>`), una línea UTF-8 por mensaje: el plugin manda `toggle`, `open`, `close` o `quit`; la app contesta con `haptic <evento>`.
@@ -52,7 +56,7 @@ Línea de comandos: `RadialKeys.exe --toggle | --open | --close | --quit` pasa l
 
 ## Ajustes
 
-Los ajustes, los registros y tus propias distribuciones y traducciones están en `%APPDATA%\RadialKeys` (o en `RADIALKEYS_HOME`, si existe esa variable). `settings.json` se crea la primera vez:
+Los ajustes, los registros y tus propias distribuciones, temas y traducciones están en `%APPDATA%\RadialKeys` (o en `RADIALKEYS_HOME`, si existe esa variable). `settings.json` se crea la primera vez:
 
 | Clave | Por defecto | Qué hace |
 |---|---|---|
@@ -61,10 +65,10 @@ Los ajustes, los registros y tus propias distribuciones y traducciones están en
 | `hotkey` | `Ctrl+Alt+Shift+K` | Atajo global; cualquier nombre de tecla de WPF, p. ej. `F13`. |
 | `anchor` | `cursor` | `cursor` o `center` (centro del monitor). |
 | `inputMode` | `auto` | `auto` (códigos de escaneo cuando se puede) o `unicode`. |
-| `travel` | `140` | Recorrido del ratón, en píxeles, para llegar al pétalo. |
-| `deadzone` | `0.35` | Parte de `travel` que todavía cuenta como centro. |
-| `closeAfterEnter` | `true` | Cerrar el anillo tras pulsar Intro. |
-| `scale` | `1.0` | Tamaño del anillo. |
+| `theme` | `default` | Tema (ver [docs/THEMES.es.md](docs/THEMES.es.md)). |
+| `pointerSpeed` | `1.0` | Velocidad del puntero respecto al cursor normal. |
+| `closeAfterEnter` | `true` | Cerrar el teclado tras pulsar Intro. |
+| `scale` | `1.0` | Tamaño del teclado. |
 
 Tras editarlos, usa «Recargar ajustes» en el menú de la bandeja.
 
@@ -73,7 +77,7 @@ Tras editarlos, usa «Recargar ajustes» en el menú de la bandeja.
 Las dos cosas son JSON que se cargan al arrancar, sin recompilar. Deja el archivo en `layouts/` o `locales/` junto al ejecutable, o en tu carpeta de ajustes para sustituir uno de los que vienen.
 
 - **Traducciones** (`assets/locales/<cultura>.json`): copia `en.json` y traduce los valores. Las claves que falten salen en inglés; `es-AR` cae en `es` y luego en `en`.
-- **Distribuciones** (`assets/layouts/<id>.json`): una lista de páginas, cada una con 8 pétalos exactos (en el sentido de las agujas del reloj desde arriba) de hasta 4 entradas en el orden *clic izquierdo, clic derecho, rueda arriba, rueda abajo*. Una entrada es texto literal, `""` para nada, o el nombre de una tecla entre llaves: `{Enter}`, `{Backspace}`, `{Tab}`, `{Escape}`, `{Space}`, `{Left}`, `{Right}`, `{Up}`, `{Down}`, `{Home}`, `{End}`, `{Delete}`. Una página puede derivarse de otra anterior con `"from": "lower", "transform": "upper"`.
+- **Distribuciones** (`assets/layouts/<id>.json`): una lista de páginas, cada una con 8 pétalos exactos (en el sentido de las agujas del reloj desde arriba) de hasta 4 teclas en el orden *izquierda, derecha, arriba, abajo*, tal como se dibujan dentro del pétalo. Una tecla es texto literal, `""` para nada, o el nombre de una tecla entre llaves: `{Enter}`, `{Backspace}`, `{Tab}`, `{Escape}`, `{Space}`, `{Left}`, `{Right}`, `{Up}`, `{Down}`, `{Home}`, `{End}`, `{Delete}`. Una página puede derivarse de otra anterior con `"from": "lower", "transform": "upper"`.
 
 Los textos del propio plugin se traducen con archivos XLIFF en `src/RadialKeysPlugin/package/localization` (ver la [guía de localización del SDK](https://logitech.github.io/actions-sdk-docs/csharp/plugin-features/plugin-localization/)).
 
@@ -81,9 +85,9 @@ Los textos del propio plugin se traducen con archivos XLIFF en `src/RadialKeysPl
 
 | Evento | Cuándo | Vibración por defecto |
 |---|---|---|
-| `rk_open` | se abre el anillo | damp state change |
+| `rk_open` | se abre el teclado | damp state change |
 | `rk_close` | se cierra | subtle collision |
-| `rk_hover` | se elige otro pétalo | subtle collision |
+| `rk_hover` | el puntero pasa a otra tecla o botón | subtle collision |
 | `rk_type` | se manda un carácter o tecla | sharp state change |
 | `rk_erase` | Retroceso | damp collision |
 | `rk_page` | cambio de página | sharp collision |

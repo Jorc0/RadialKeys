@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using RadialKeys.Core;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
@@ -12,8 +13,11 @@ namespace RadialKeys.App;
 /// </summary>
 internal sealed class RadialWindow : Window
 {
-    public RadialWindow(RadialView view)
+    private readonly RingGeometry geometry;
+
+    public RadialWindow(RadialView view, RingGeometry geometry)
     {
+        this.geometry = geometry;
         WindowStyle = WindowStyle.None;
         AllowsTransparency = true;
         Background = Brushes.Transparent;
@@ -57,8 +61,10 @@ internal sealed class RadialWindow : Window
         var cx = centerOfMonitor ? (work.Left + work.Right) / 2 : point.X;
         var cy = centerOfMonitor ? (work.Top + work.Bottom) / 2 : point.Y;
 
-        var x = Math.Clamp(cx - (width / 2), work.Left, Math.Max(work.Left, work.Right - width));
-        var y = Math.Clamp(cy - (int)(height * RadialView.RingCenterRatio), work.Top, Math.Max(work.Top, work.Bottom - height));
+        // The transparent margin may hang off the screen; only the visible panel has to stay on it.
+        var margin = (int)(width * RingGeometry.Margin / geometry.Width);
+        var x = Math.Clamp(cx - (int)(width * geometry.Center.X / geometry.Width), work.Left - margin, Math.Max(work.Left - margin, work.Right - width + margin));
+        var y = Math.Clamp(cy - (int)(height * geometry.Center.Y / geometry.Height), work.Top - margin, Math.Max(work.Top - margin, work.Bottom - height + margin));
         SetWindowPos(Handle, HWND_TOPMOST, x, y, 0, 0, SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
     }
 }

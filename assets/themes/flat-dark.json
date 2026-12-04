@@ -1,0 +1,32 @@
+{
+  "id": "flat-dark",
+  "name": "Flat dark",
+  "fontFamily": "Segoe UI",
+  "fontWeight": "Normal",
+  "borderWidth": 0,
+  "hoverBorderWidth": 0,
+  "cornerRadius": 8,
+  "colors": {
+    "panel": "#FF202020",
+    "panelBorder": "#00000000",
+    "text": "#FFF2F2F2",
+    "muted": "#FF9E9E9E",
+    "disc": "#FF202020",
+    "discBorder": "#00000000",
+    "petal": "#FF2D2D2D",
+    "petalBorder": "#00000000",
+    "petalHover": "#FF3A3A3A",
+    "key": "#FFF2F2F2",
+    "keyHover": "#FF202020",
+    "keyHoverBackground": "#FFFF9F1C",
+    "hub": "#FF2D2D2D",
+    "hubText": "#FFF2F2F2",
+    "accent": "#FFFF9F1C",
+    "button": "#FF2D2D2D",
+    "buttonHover": "#FF3A3A3A",
+    "buttonText": "#FFF2F2F2",
+    "close": "#FFFF5C5C",
+    "pointer": "#FFFF9F1C",
+    "pointerBorder": "#FF202020"
+  }
+}

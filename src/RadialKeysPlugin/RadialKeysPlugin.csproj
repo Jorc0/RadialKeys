@@ -30,6 +30,8 @@
   </Target>
 
   <Target Name="CopyPackage" AfterTargets="Build">
+    <!-- A running app locks its files; asking it to quit also tells the plugin not to restart it until the reload below. -->
+    <Exec Condition="Exists('$(OutputPath)app\RadialKeys.exe')" Command="&quot;$(OutputPath)app\RadialKeys.exe&quot; --quit" ContinueOnError="true" />
     <ItemGroup>
       <PackageFiles Include="package\**\*" />
       <AppFiles Include="$(AppOutput)**\*" Exclude="$(AppOutput)**\*.pdb" />

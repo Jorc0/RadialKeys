@@ -8,13 +8,16 @@ internal static class Program
     [STAThread]
     private static int Main(string[] args)
     {
+        if (args is ["--preview", var theme, ..])
+            return ThemePreview.Render(theme, args.ElementAtOrDefault(2), args.ElementAtOrDefault(3));
+
         var command = args
             .Select(a => a.TrimStart('-', '/').ToLowerInvariant())
             .FirstOrDefault(Protocol.IsCommand);
 
         using var instance = new Mutex(true, $"Local\\{Protocol.PipeName}", out var isFirst);
         if (!isFirst)
-            return command is null || Protocol.TrySend(command) ? 0 : 1;
+            return command is null || Protocol.TrySend(command) && (command != Protocol.Quit || WaitForExit(instance)) ? 0 : 1;
 
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         using var host = new AppHost(app);
@@ -37,5 +40,17 @@ internal static class Program
             }
         };
         return app.Run();
+    }
+
+    private static bool WaitForExit(Mutex instance)
+    {
+        try
+        {
+            return instance.WaitOne(TimeSpan.FromSeconds(5));
+        }
+        catch (AbandonedMutexException)
+        {
+            return true;
+        }
     }
 }

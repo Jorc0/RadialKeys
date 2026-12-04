@@ -1,0 +1,55 @@
+using RadialKeys.Core;
+
+namespace RadialKeys.Core.Tests;
+
+public class RingGeometryTests
+{
+    private readonly RingGeometry geometry = new();
+
+    [Fact]
+    public void Every_glyph_center_hits_its_own_key()
+    {
+        for (var petal = 0; petal < LayoutParser.PetalCount; petal++)
+        {
+            foreach (var slot in Enum.GetValues<Slot>())
+                Assert.Equal(new Hit(HitKind.Key, petal, slot), geometry.HitTest(geometry.GlyphCenter(petal, slot)));
+        }
+    }
+
+    [Fact]
+    public void Center_is_the_hub_and_the_margin_is_outside()
+    {
+        Assert.Equal(HitKind.Hub, geometry.HitTest(geometry.Center).Kind);
+        Assert.Equal(HitKind.Outside, geometry.HitTest(new Vec(2, 2)).Kind);
+        Assert.Equal(HitKind.Outside, geometry.HitTest(geometry.Center + new Vec(RingGeometry.DiscRadius + 5, 0)).Kind);
+        Assert.Equal(HitKind.None, geometry.HitTest(geometry.Echo.Center).Kind);
+    }
+
+    [Fact]
+    public void Action_buttons_are_hit_and_do_not_overlap()
+    {
+        foreach (var (action, box) in geometry.Actions)
+            Assert.Equal(new Hit(HitKind.Action, Action: action), geometry.HitTest(box.Center));
+
+        var boxes = geometry.Actions.Select(a => a.Box).ToArray();
+        for (var i = 1; i < boxes.Length; i++)
+            Assert.True(boxes[i].X > boxes[i - 1].X + boxes[i - 1].Width);
+        Assert.True(boxes[^1].X + boxes[^1].Width <= RingGeometry.Margin + RingGeometry.PanelWidth + 0.001);
+    }
+
+    [Fact]
+    public void Ring_space_between_glyphs_still_picks_the_nearest_key()
+    {
+        var rim = geometry.Center + new Vec(0, -(RingGeometry.DiscRadius - 3));
+        Assert.Equal(new Hit(HitKind.Key, 0, Slot.Up), geometry.HitTest(rim));
+
+        var justOutsideHub = geometry.Center + new Vec(0, RingGeometry.HubRadius + 3);
+        Assert.Equal(new Hit(HitKind.Key, 4, Slot.Up), geometry.HitTest(justOutsideHub));
+    }
+
+    [Fact]
+    public void Clamp_keeps_the_pointer_inside_the_window()
+    {
+        Assert.Equal(new Vec(0, geometry.Height), geometry.Clamp(new Vec(-50, geometry.Height + 50)));
+    }
+}

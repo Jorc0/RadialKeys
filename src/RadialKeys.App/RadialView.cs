@@ -1,35 +1,58 @@
 using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
+using System.Windows.Media.Effects;
 using RadialKeys.Core;
 
 namespace RadialKeys.App;
 
+internal sealed record ViewLabels(string Hint, string Outside, IReadOnlyDictionary<RingAction, string> Actions)
+{
+    public static ViewLabels From(Localizer localizer) => new(
+        localizer["hint.main"],
+        localizer["hint.outside"],
+        Enum.GetValues<RingAction>().ToDictionary(a => a, a => localizer[$"action.{a.ToString().ToLowerInvariant()}"]));
+}
+
 internal sealed class RadialView : FrameworkElement
 {
-    public const double BaseWidth = 400;
-    public const double EchoHeight = 40;
-    public const double RingSize = 380;
-    public const double HintsHeight = 56;
-    public const double BaseHeight = EchoHeight + RingSize + HintsHeight;
-    public const double RingCenterRatio = (EchoHeight + (RingSize / 2)) / BaseHeight;
+    private const int EchoVisible = 32;
+    private const double SegmentInset = 8;
+    private const double SegmentGapDegrees = 1.5;
 
-    private const double PetalDistance = 128;
-    private const double PetalRadius = 48;
-    private const double HubRadius = 46;
-    private const double GlyphOffset = 23;
-    private const int EchoVisible = 30;
+    private readonly RingGeometry geometry;
+    private readonly Dictionary<(string, double, Brush), FormattedText> texts = [];
+    private readonly StreamGeometry[] segments;
+    private Theme theme = new();
+    private Palette palette;
+    private Typeface typeface = new("Segoe UI");
 
-    private static readonly Typeface Face = new(new FontFamily("Segoe UI, Segoe UI Symbol"), FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal);
-    private static readonly Brush Disc = Frozen(Color.FromArgb(0xE6, 0x14, 0x18, 0x1E));
-    private static readonly Brush Petal = Frozen(Color.FromArgb(0xFF, 0x25, 0x2B, 0x35));
-    private static readonly Brush PetalActive = Frozen(Color.FromArgb(0xFF, 0x2D, 0x5B, 0x9A));
-    private static readonly Brush Hub = Frozen(Color.FromArgb(0xFF, 0x1C, 0x21, 0x29));
-    private static readonly Brush Accent = Frozen(Color.FromArgb(0xFF, 0x5A, 0xA9, 0xFF));
-    private static readonly Brush Text = Frozen(Colors.White);
-    private static readonly Brush Muted = Frozen(Color.FromArgb(0xB4, 0xFF, 0xFF, 0xFF));
-    private static readonly Pen Border = FrozenPen(Color.FromArgb(0x50, 0xFF, 0xFF, 0xFF), 1);
-    private static readonly Pen AccentPen = FrozenPen(Color.FromArgb(0xFF, 0x5A, 0xA9, 0xFF), 2.5);
+    public RadialView(RingGeometry geometry)
+    {
+        this.geometry = geometry;
+        segments = Enumerable.Range(0, LayoutParser.PetalCount).Select(Segment).ToArray();
+        palette = new Palette(theme);
+    }
+
+    public Theme Theme
+    {
+        get => theme;
+        set
+        {
+            theme = value;
+            palette = new Palette(value);
+            typeface = new Typeface(new FontFamily(value.FontFamily), FontStyles.Normal, ParseWeight(value.FontWeight), FontStretches.Normal);
+            texts.Clear();
+            Effect = value.Glow is null
+                ? null
+                : new DropShadowEffect { Color = Palette.ToColor(value.Glow.Color), BlurRadius = value.Glow.Radius, ShadowDepth = 0, Opacity = 0.9 };
+            InvalidateVisual();
+        }
+    }
+
+    public double Scale { get; set; } = 1;
+
+    public double PixelScale => VisualTreeHelper.GetDpi(this).DpiScaleX * Scale;
 
     public LayoutPage? Page { get; set; }
 
@@ -39,89 +62,272 @@ internal sealed class RadialView : FrameworkElement
 
     public int PageCount { get; set; }
 
-    public int Sector { get; set; } = RadialSelector.Center;
-
-    public double StickX { get; set; }
-
-    public double StickY { get; set; }
-
     public string Echo { get; set; } = string.Empty;
 
-    public IReadOnlyList<string> Hints { get; set; } = [];
+    public Hit Hit { get; set; } = Hit.None;
 
-    public double Scale { get; set; } = 1;
+    public Vec Pointer { get; set; }
 
-    protected override Size MeasureOverride(Size availableSize) => new(BaseWidth * Scale, BaseHeight * Scale);
+    public ViewLabels Labels { get; set; } = new(string.Empty, string.Empty, new Dictionary<RingAction, string>());
+
+    protected override Size MeasureOverride(Size availableSize) => new(geometry.Width * Scale, geometry.Height * Scale);
+
+    protected override void OnDpiChanged(DpiScale oldDpi, DpiScale newDpi)
+    {
+        texts.Clear();
+        base.OnDpiChanged(oldDpi, newDpi);
+    }
 
     protected override void OnRender(DrawingContext dc)
     {
-        var ppd = VisualTreeHelper.GetDpi(this).PixelsPerDip;
+        var p = palette;
+        var g = geometry;
+        var center = Point(g.Center);
         dc.PushTransform(new ScaleTransform(Scale, Scale));
 
-        var echo = Echo.Length > EchoVisible ? "…" + Echo[^EchoVisible..] : Echo;
-        dc.DrawRoundedRectangle(Disc, Border, new Rect(24, 4, BaseWidth - 48, EchoHeight - 10), 15, 15);
-        DrawText(dc, echo + "▏", new Point(BaseWidth / 2, 4 + ((EchoHeight - 10) / 2)), 15, Text, ppd);
+        if (p.Backdrop.Color.A > 0)
+            dc.DrawRectangle(p.Backdrop, null, new Rect(0, 0, g.Width, g.Height));
 
-        var center = new Point(BaseWidth / 2, EchoHeight + (RingSize / 2));
-        dc.DrawEllipse(Disc, Border, center, (RingSize / 2) - 4, (RingSize / 2) - 4);
+        var echoRect = Rect(g.Echo);
+        dc.DrawRoundedRectangle(p.Panel, p.PanelPen, echoRect, theme.CornerRadius, theme.CornerRadius);
+        if (Echo.Length == 0)
+            DrawText(dc, Labels.Hint, Point(g.Echo.Center), 14, p.Muted);
+        else
+            DrawText(dc, (Echo.Length > EchoVisible ? "…" + Echo[^EchoVisible..] : Echo) + "▏", Point(g.Echo.Center), 18, p.Text);
+
+        dc.DrawEllipse(p.Disc, p.DiscPen, center, RingGeometry.DiscRadius, RingGeometry.DiscRadius);
 
         if (Page is not null)
         {
             for (var i = 0; i < LayoutParser.PetalCount; i++)
-            {
-                var angle = i * 2 * Math.PI / LayoutParser.PetalCount;
-                var petal = center + new Vector(PetalDistance * Math.Sin(angle), -PetalDistance * Math.Cos(angle));
-                var active = i == Sector;
-                dc.DrawEllipse(active ? PetalActive : Petal, active ? AccentPen : Border, petal, PetalRadius, PetalRadius);
-
-                var size = active ? 22 : 18;
-                DrawText(dc, Page[i, Slot.Left].Label, petal + new Vector(-GlyphOffset, 0), size, Text, ppd);
-                DrawText(dc, Page[i, Slot.Right].Label, petal + new Vector(GlyphOffset, 0), size, Text, ppd);
-                DrawText(dc, Page[i, Slot.Up].Label, petal + new Vector(0, -GlyphOffset), size, Text, ppd);
-                DrawText(dc, Page[i, Slot.Down].Label, petal + new Vector(0, GlyphOffset), size, Text, ppd);
-            }
+                DrawPetal(dc, i);
         }
 
-        dc.DrawEllipse(Hub, Sector == RadialSelector.Center ? AccentPen : Border, center, HubRadius, HubRadius);
-        DrawText(dc, PageName, center + new Vector(0, -7), 18, Text, ppd);
+        var hubHover = Hit.Kind == HitKind.Hub;
+        dc.DrawEllipse(hubHover ? p.PetalHover : p.Hub, hubHover ? p.AccentPen : p.DiscPen, center, RingGeometry.HubRadius, RingGeometry.HubRadius);
+        DrawText(dc, PageName, center + new Vector(0, -9), 20, p.HubText);
         for (var i = 0; i < PageCount; i++)
         {
-            var dot = center + new Vector((i - ((PageCount - 1) / 2.0)) * 10, 17);
-            dc.DrawEllipse(i == PageIndex ? Accent : Muted, null, dot, i == PageIndex ? 3 : 2, i == PageIndex ? 3 : 2);
+            var dot = center + new Vector((i - ((PageCount - 1) / 2.0)) * 11, 17);
+            var current = i == PageIndex;
+            dc.DrawEllipse(current ? p.Accent : p.Muted, null, dot, current ? 3.5 : 2.5, current ? 3.5 : 2.5);
         }
 
-        dc.DrawEllipse(Accent, null, center + new Vector(StickX * PetalDistance, StickY * PetalDistance), 5, 5);
-
-        var y = EchoHeight + RingSize + 8;
-        foreach (var hint in Hints)
+        foreach (var (action, box) in g.Actions)
         {
-            DrawText(dc, hint, new Point(BaseWidth / 2, y), 11.5, Muted, ppd);
-            y += 16;
+            var hover = Hit.Kind == HitKind.Action && Hit.Action == action;
+            var isClose = action == RingAction.Close;
+            var pen = hover ? (isClose ? p.ClosePen : p.AccentPen) : p.PanelPen;
+            dc.DrawRoundedRectangle(hover ? p.ButtonHover : p.Button, pen, Rect(box), theme.CornerRadius, theme.CornerRadius);
+            DrawText(dc, Labels.Actions.GetValueOrDefault(action, action.ToString()), Point(box.Center), 16, isClose ? p.Close : p.ButtonText);
         }
 
+        DrawPointer(dc);
         dc.Pop();
     }
 
-    private static void DrawText(DrawingContext dc, string text, Point center, double size, Brush brush, double ppd)
+    private void DrawPetal(DrawingContext dc, int petal)
+    {
+        var p = palette;
+        var hovered = Hit.Kind == HitKind.Key && Hit.Petal == petal;
+        var fill = hovered ? p.PetalHover : p.Petal;
+        var pen = hovered ? p.AccentPen : p.PetalPen;
+        if (theme.Shape == ThemeShape.Segments)
+            dc.DrawGeometry(fill, pen, segments[petal]);
+        else
+            dc.DrawEllipse(fill, pen, Point(geometry.PetalCenter(petal)), RingGeometry.PetalRadius, RingGeometry.PetalRadius);
+
+        foreach (var slot in Enum.GetValues<Slot>())
+        {
+            var label = Page![petal, slot].Label;
+            if (label.Length == 0)
+                continue;
+
+            var glyph = Point(geometry.GlyphCenter(petal, slot));
+            if (hovered && Hit.Slot == slot)
+            {
+                var radius = Math.Min(theme.HoverFontSize * 0.75, RingGeometry.GlyphOffset * 0.8);
+                dc.DrawEllipse(p.KeyHoverBackground, null, glyph, radius, radius);
+                DrawText(dc, label, glyph, theme.HoverFontSize, p.KeyHover);
+            }
+            else
+            {
+                DrawText(dc, label, glyph, theme.FontSize, p.Key);
+            }
+        }
+    }
+
+    private void DrawPointer(DrawingContext dc)
+    {
+        var p = palette;
+        var at = Point(Pointer);
+        var r = theme.PointerRadius;
+        if (Hit.Kind == HitKind.Outside)
+        {
+            dc.DrawLine(p.ClosePen, at + new Vector(-r, -r), at + new Vector(r, r));
+            dc.DrawLine(p.ClosePen, at + new Vector(-r, r), at + new Vector(r, -r));
+            DrawText(dc, Labels.Outside, at + new Vector(0, r + 14), 14, p.Close);
+            return;
+        }
+
+        // A ring rather than a dot, so the key under the pointer stays readable.
+        dc.DrawEllipse(null, p.PointerOutline, at, r, r);
+        dc.DrawEllipse(null, p.PointerPen, at, r, r);
+    }
+
+    private void DrawText(DrawingContext dc, string text, Point center, double size, Brush brush)
     {
         if (text.Length == 0)
             return;
 
-        var formatted = new FormattedText(text, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, Face, size, brush, ppd);
+        if (!texts.TryGetValue((text, size, brush), out var formatted))
+        {
+            formatted = new FormattedText(text, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, typeface, size, brush, VisualTreeHelper.GetDpi(this).PixelsPerDip);
+            texts[(text, size, brush)] = formatted;
+        }
+
         dc.DrawText(formatted, new Point(center.X - (formatted.Width / 2), center.Y - (formatted.Height / 2)));
     }
 
-    private static Brush Frozen(Color color)
+    private StreamGeometry Segment(int petal)
     {
-        var brush = new SolidColorBrush(color);
-        brush.Freeze();
-        return brush;
+        var half = (180.0 / LayoutParser.PetalCount) - SegmentGapDegrees;
+        var middle = RingGeometry.PetalAngle(petal) * 180 / Math.PI;
+        var inner = RingGeometry.HubRadius + SegmentInset;
+        var outer = RingGeometry.DiscRadius - SegmentInset;
+
+        Point At(double radius, double degrees)
+        {
+            var radians = degrees * Math.PI / 180;
+            return Point(geometry.Center + new Vec(radius * Math.Sin(radians), -radius * Math.Cos(radians)));
+        }
+
+        var shape = new StreamGeometry();
+        using (var ctx = shape.Open())
+        {
+            ctx.BeginFigure(At(outer, middle - half), isFilled: true, isClosed: true);
+            ctx.ArcTo(At(outer, middle + half), new Size(outer, outer), 0, false, SweepDirection.Clockwise, true, false);
+            ctx.LineTo(At(inner, middle + half), true, false);
+            ctx.ArcTo(At(inner, middle - half), new Size(inner, inner), 0, false, SweepDirection.Counterclockwise, true, false);
+        }
+
+        shape.Freeze();
+        return shape;
     }
 
-    private static Pen FrozenPen(Color color, double thickness)
+    private static FontWeight ParseWeight(string name)
     {
-        var pen = new Pen(Frozen(color), thickness);
-        pen.Freeze();
-        return pen;
+        try
+        {
+            return (FontWeight)new FontWeightConverter().ConvertFromInvariantString(name)!;
+        }
+        catch (FormatException)
+        {
+            return FontWeights.Normal;
+        }
+    }
+
+    private static Point Point(Vec v) => new(v.X, v.Y);
+
+    private static Rect Rect(Box b) => new(b.X, b.Y, b.Width, b.Height);
+
+    private sealed class Palette
+    {
+        public Palette(Theme theme)
+        {
+            var c = theme.Colors;
+            Backdrop = Brush(c.Backdrop);
+            Panel = Brush(c.Panel);
+            Text = Brush(c.Text);
+            Muted = Brush(c.Muted);
+            Disc = Brush(c.Disc);
+            Petal = Brush(c.Petal);
+            PetalHover = Brush(c.PetalHover);
+            Key = Brush(c.Key);
+            KeyHover = Brush(c.KeyHover);
+            KeyHoverBackground = Brush(c.KeyHoverBackground);
+            Hub = Brush(c.Hub);
+            HubText = Brush(c.HubText);
+            Accent = Brush(c.Accent);
+            Button = Brush(c.Button);
+            ButtonHover = Brush(c.ButtonHover);
+            ButtonText = Brush(c.ButtonText);
+            Close = Brush(c.Close);
+            PanelPen = Pen(c.PanelBorder, theme.BorderWidth);
+            DiscPen = Pen(c.DiscBorder, theme.BorderWidth);
+            PetalPen = Pen(c.PetalBorder, theme.BorderWidth);
+            AccentPen = Pen(c.Accent, theme.HoverBorderWidth);
+            ClosePen = Pen(c.Close, Math.Max(theme.HoverBorderWidth, 2.5));
+            PointerPen = Pen(c.Pointer, 3);
+            PointerOutline = Pen(c.PointerBorder, 6);
+        }
+
+        public SolidColorBrush Backdrop { get; }
+
+        public SolidColorBrush Panel { get; }
+
+        public SolidColorBrush Text { get; }
+
+        public SolidColorBrush Muted { get; }
+
+        public SolidColorBrush Disc { get; }
+
+        public SolidColorBrush Petal { get; }
+
+        public SolidColorBrush PetalHover { get; }
+
+        public SolidColorBrush Key { get; }
+
+        public SolidColorBrush KeyHover { get; }
+
+        public SolidColorBrush KeyHoverBackground { get; }
+
+        public SolidColorBrush Hub { get; }
+
+        public SolidColorBrush HubText { get; }
+
+        public SolidColorBrush Accent { get; }
+
+        public SolidColorBrush Button { get; }
+
+        public SolidColorBrush ButtonHover { get; }
+
+        public SolidColorBrush ButtonText { get; }
+
+        public SolidColorBrush Close { get; }
+
+        public Pen? PanelPen { get; }
+
+        public Pen? DiscPen { get; }
+
+        public Pen? PetalPen { get; }
+
+        public Pen? AccentPen { get; }
+
+        public Pen ClosePen { get; }
+
+        public Pen PointerPen { get; }
+
+        public Pen PointerOutline { get; }
+
+        public static Color ToColor(string text)
+        {
+            Theme.TryParseColor(text, out var argb);
+            return Color.FromArgb((byte)(argb >> 24), (byte)(argb >> 16), (byte)(argb >> 8), (byte)argb);
+        }
+
+        private static SolidColorBrush Brush(string text)
+        {
+            var brush = new SolidColorBrush(ToColor(text));
+            brush.Freeze();
+            return brush;
+        }
+
+        private static Pen Pen(string text, double width)
+        {
+            var pen = new Pen(Brush(text), width) { StartLineCap = PenLineCap.Round, EndLineCap = PenLineCap.Round };
+            pen.Freeze();
+            return pen;
+        }
     }
 }

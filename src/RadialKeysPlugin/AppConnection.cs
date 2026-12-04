@@ -17,11 +17,13 @@ internal sealed class AppConnection(string appPath, Action<string> raiseEvent, P
     private readonly Lock gate = new();
     private StreamWriter? writer;
     private DateTime lastLaunch = DateTime.MinValue;
+    private volatile bool stoppedByUser;
 
     public void Start() => _ = Task.Run(RunAsync);
 
     public void Send(string command)
     {
+        stoppedByUser = false;
         lock (gate)
         {
             if (writer is not null)
@@ -78,6 +80,8 @@ internal sealed class AppConnection(string appPath, Action<string> raiseEvent, P
                 {
                     if (line.StartsWith(Protocol.HapticPrefix, StringComparison.Ordinal))
                         raiseEvent(line[Protocol.HapticPrefix.Length..].Trim());
+                    else if (line == Protocol.Quit)
+                        stoppedByUser = true;
                 }
             }
             catch (Exception ex) when (ex is IOException or OperationCanceledException or ObjectDisposedException)
@@ -96,7 +100,7 @@ internal sealed class AppConnection(string appPath, Action<string> raiseEvent, P
 
     private void EnsureRunning()
     {
-        if (Process.GetProcessesByName(Path.GetFileNameWithoutExtension(appPath)).Length == 0)
+        if (!stoppedByUser && Process.GetProcessesByName(Path.GetFileNameWithoutExtension(appPath)).Length == 0)
             Launch(null);
     }
 

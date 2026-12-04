@@ -23,14 +23,21 @@ internal sealed class AppHost(Application app) : IDisposable
         FileLog.Info($"Starting {typeof(AppHost).Assembly.GetName().Version} from {root}, home {home}");
 
         pipe = new PipeServer(Protocol.PipeName, line => app.Dispatcher.BeginInvoke(() => Execute(line)));
-        keyboard = new KeyboardController(app.Dispatcher, name => pipe.Broadcast(Protocol.HapticPrefix + name));
         hotkey = new HotkeyListener();
-        hotkey.Pressed += keyboard.Toggle;
+        keyboard = new KeyboardController(app.Dispatcher, hotkey, name => pipe.Broadcast(Protocol.HapticPrefix + name));
+        hotkey.Pressed += id =>
+        {
+            if (id == HotkeyIds.Toggle)
+                keyboard.Toggle();
+            else if (id == HotkeyIds.Escape)
+                keyboard.Close();
+        };
         tray = new TrayIcon();
-        tray.LayoutRequested += ChangeLayout;
+        tray.LayoutRequested += id => ChangeSetting(s => s.Layout = id);
+        tray.ThemeRequested += id => ChangeSetting(s => s.Theme = id);
         tray.SettingsRequested += () => Process.Start(new ProcessStartInfo(home) { UseShellExecute = true });
         tray.ReloadRequested += () => Reload();
-        tray.ExitRequested += app.Shutdown;
+        tray.ExitRequested += Quit;
 
         var firstRun = !File.Exists(AppPaths.Settings(home));
         var (localizer, hotkeyText) = Reload();
@@ -65,7 +72,7 @@ internal sealed class AppHost(Application app) : IDisposable
                 keyboard!.Close();
                 break;
             case Protocol.Quit:
-                app.Shutdown();
+                Quit();
                 break;
             default:
                 FileLog.Info($"Ignored command \"{command}\"");
@@ -73,9 +80,17 @@ internal sealed class AppHost(Application app) : IDisposable
         }
     }
 
-    private void ChangeLayout(string id)
+    /// <summary>Tells connected clients the exit is intentional, so the Logi plugin does not start the app again.</summary>
+    private async void Quit()
     {
-        settings.Layout = id;
+        pipe!.Broadcast(Protocol.Quit);
+        await Task.Delay(200);
+        app.Shutdown();
+    }
+
+    private void ChangeSetting(Action<AppSettings> change)
+    {
+        change(settings);
         SettingsStore.Save(AppPaths.Settings(home), settings);
         Reload();
     }
@@ -100,15 +115,19 @@ internal sealed class AppHost(Application app) : IDisposable
 
         var layouts = new LayoutCatalog(new FileCatalog([AppPaths.Layouts(home), AppPaths.Layouts(root)]));
         var layout = layouts.Resolve(settings.Layout, ui, (id, ex) => Warn(localizer.Format("error.layout", id, ex.Message)));
-        keyboard!.Configure(settings, layout, localizer);
 
-        var registered = HotkeySpec.TryParse(settings.Hotkey, out var spec) && hotkey!.Register(spec);
+        var themes = new ThemeCatalog(new FileCatalog([AppPaths.Themes(home), AppPaths.Themes(root)]));
+        var theme = themes.Resolve(settings.Theme, (id, ex) => Warn(localizer.Format("error.theme", id, ex.Message)));
+        keyboard!.Configure(settings, layout, localizer, theme);
+
+        var registered = HotkeySpec.TryParse(settings.Hotkey, out var spec) && hotkey!.Register(HotkeyIds.Toggle, spec);
         var hotkeyText = registered ? spec.ToString() : settings.Hotkey;
         if (!registered)
             Warn(localizer.Format("error.hotkey", settings.Hotkey));
 
-        tray!.Build(localizer, hotkeyText, layouts.List(), layout.Id);
-        FileLog.Info($"Language {localizer.Language}, layout {layout.Id}, hotkey {hotkeyText} ({(registered ? "registered" : "failed")})");
+        var themeNames = themes.List().Select(t => (t.Id, localizer.Get($"theme.{t.Id}", t.Name))).ToArray();
+        tray!.Build(localizer, hotkeyText, layouts.List(), layout.Id, themeNames, theme.Id);
+        FileLog.Info($"Language {localizer.Language}, layout {layout.Id}, theme {theme.Id}, hotkey {hotkeyText} ({(registered ? "registered" : "failed")})");
         return (localizer, hotkeyText);
     }
 

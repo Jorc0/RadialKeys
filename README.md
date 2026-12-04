@@ -2,27 +2,31 @@
 
 *[Leer en español](README.es.md)*
 
-A radial on-screen keyboard you drive with the mouse alone, in the spirit of the "daisywheel" keyboards of game consoles. It types into whatever window has focus, games included, and never steals that focus. With a Logitech MX Master 4 every petal, key and page change can be felt through the mouse's haptic motor.
+A radial on-screen keyboard you drive with the mouse alone, in the spirit of the "daisywheel" keyboards of game consoles. It types into whatever window has focus, games included, and never steals that focus. With a Logitech MX Master 4 every key, button and page change can be felt through the mouse's haptic motor.
 
 > Status: early prototype (0.1). It works locally on Windows; expect rough edges.
 
 ## How it works
 
-Press the hotkey (default `Ctrl+Alt+Shift+K`, ideally mapped to a mouse button in Logi Options+). A ring of eight petals appears around the cursor, which stays still. Move the mouse towards a petal to select it, then:
+Press the hotkey (default `Ctrl+Alt+Shift+K`, ideally mapped to a mouse button in Logi Options+). The keyboard appears around the cursor with its own pointer: move the mouse to a key and click it, like any on-screen keyboard. Every point of the ring belongs to its nearest key, so targets are large and forgiving.
 
-| Input | Petal selected | Center (no petal) |
-|---|---|---|
-| Left click | left character | space |
-| Right click | right character | close |
-| Wheel up / down | top / bottom character | previous / next page |
-| Back side button | Backspace | Backspace |
-| Forward side button | space | space |
-| Middle click | Enter (closes by default) | Enter |
-| Horizontal wheel | ← / → | ← / → |
+| Input | Does |
+|---|---|
+| Left click | presses what the pointer is on: a key, the center (next page) or a button |
+| Delete / Space / Enter / Close buttons | what they say |
+| Click outside the keyboard, right click or `Esc` | close |
+| Wheel | previous / next page |
+| Back / forward side buttons | Backspace / space |
+| Middle click | Enter (closes by default) |
+| Horizontal wheel | ← / → |
 
-While the ring is open, every mouse event is swallowed so the game underneath does not react. Buttons held before opening are released normally, so nothing gets stuck.
+While the keyboard is open, the real cursor stays still and every mouse event is swallowed, so a game underneath does not react. Buttons held before opening are released normally, so nothing gets stuck.
 
 Characters available on the active keyboard layout are sent as scan codes (understood by games that read raw keyboard input); anything else is sent as Unicode.
+
+![Bundled themes](docs/images/themes.png)
+
+Five themes come bundled (default, futuristic, flat light, flat dark, high contrast) and making your own takes one JSON file: see [docs/THEMES.md](docs/THEMES.md).
 
 ## Pieces
 
@@ -30,7 +34,7 @@ Characters available on the active keyboard layout are sent as scan codes (under
 |---|---|
 | `src/RadialKeys.App` | The keyboard: WPF overlay, low-level mouse hook, input injection, tray icon, hotkey. Runs on its own. |
 | `src/RadialKeysPlugin` | Logi Actions SDK plugin: starts the app, adds a "Radial keyboard" action for the Actions Ring and plays haptic events on the MX Master 4. |
-| `src/RadialKeys.Core` | Layouts, translations, radial selection maths, settings and the pipe protocol. |
+| `src/RadialKeys.Core` | Layouts, themes, translations, keyboard geometry and hit-testing, settings and the pipe protocol. |
 | `tests/RadialKeys.Core.Tests` | Unit tests for the core. |
 
 The app and the plugin talk over a per-session named pipe (`RadialKeys-<session>`) with one UTF-8 line per message: the plugin sends `toggle`, `open`, `close` or `quit`; the app answers with `haptic <event>`.
@@ -52,7 +56,7 @@ Command line: `RadialKeys.exe --toggle | --open | --close | --quit` forwards the
 
 ## Configuration
 
-Settings, logs and your own layouts and translations live in `%APPDATA%\RadialKeys` (or in `RADIALKEYS_HOME` if that variable is set). `settings.json` is created on first run:
+Settings, logs and your own layouts, themes and translations live in `%APPDATA%\RadialKeys` (or in `RADIALKEYS_HOME` if that variable is set). `settings.json` is created on first run:
 
 | Key | Default | Meaning |
 |---|---|---|
@@ -61,10 +65,10 @@ Settings, logs and your own layouts and translations live in `%APPDATA%\RadialKe
 | `hotkey` | `Ctrl+Alt+Shift+K` | Global hotkey; any WPF key name, e.g. `F13`. |
 | `anchor` | `cursor` | `cursor` or `center` of the monitor. |
 | `inputMode` | `auto` | `auto` (scan codes when possible) or `unicode`. |
-| `travel` | `140` | Mouse travel, in pixels, for a full petal deflection. |
-| `deadzone` | `0.35` | Fraction of `travel` that still counts as the center. |
-| `closeAfterEnter` | `true` | Close the ring after Enter. |
-| `scale` | `1.0` | Size of the ring. |
+| `theme` | `default` | Theme id (see [docs/THEMES.md](docs/THEMES.md)). |
+| `pointerSpeed` | `1.0` | Pointer speed relative to the normal cursor. |
+| `closeAfterEnter` | `true` | Close the keyboard after Enter. |
+| `scale` | `1.0` | Size of the keyboard. |
 
 Use "Reload settings" in the tray menu after editing.
 
@@ -73,7 +77,7 @@ Use "Reload settings" in the tray menu after editing.
 Both are plain JSON, loaded at runtime; no rebuild needed. Drop a file in `layouts/` or `locales/` next to the executable, or in your settings folder to override a bundled one.
 
 - **Translations** (`assets/locales/<culture>.json`): copy `en.json` and translate the values. Missing keys fall back to English; `es-AR` falls back to `es`, then `en`.
-- **Layouts** (`assets/layouts/<id>.json`): a list of pages, each with exactly 8 petals (clockwise from the top) of up to 4 entries in the order *left click, right click, wheel up, wheel down*. An entry is literal text, `""` for nothing, or a key name in braces: `{Enter}`, `{Backspace}`, `{Tab}`, `{Escape}`, `{Space}`, `{Left}`, `{Right}`, `{Up}`, `{Down}`, `{Home}`, `{End}`, `{Delete}`. A page can be derived from an earlier one with `"from": "lower", "transform": "upper"`.
+- **Layouts** (`assets/layouts/<id>.json`): a list of pages, each with exactly 8 petals (clockwise from the top) of up to 4 keys in the order *left, right, top, bottom* as drawn inside the petal. A key is literal text, `""` for nothing, or a key name in braces: `{Enter}`, `{Backspace}`, `{Tab}`, `{Escape}`, `{Space}`, `{Left}`, `{Right}`, `{Up}`, `{Down}`, `{Home}`, `{End}`, `{Delete}`. A page can be derived from an earlier one with `"from": "lower", "transform": "upper"`.
 
 The plugin's own strings are translated with XLIFF files in `src/RadialKeysPlugin/package/localization` (see the [SDK localization guide](https://logitech.github.io/actions-sdk-docs/csharp/plugin-features/plugin-localization/)).
 
@@ -81,9 +85,9 @@ The plugin's own strings are translated with XLIFF files in `src/RadialKeysPlugi
 
 | Event | When | Default waveform |
 |---|---|---|
-| `rk_open` | ring opens | damp state change |
-| `rk_close` | ring closes | subtle collision |
-| `rk_hover` | a new petal is selected | subtle collision |
+| `rk_open` | keyboard opens | damp state change |
+| `rk_close` | keyboard closes | subtle collision |
+| `rk_hover` | the pointer moves onto another key or button | subtle collision |
 | `rk_type` | a character or key is sent | sharp state change |
 | `rk_erase` | Backspace | damp collision |
 | `rk_page` | page change | sharp collision |

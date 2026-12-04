@@ -5,26 +5,36 @@ using static RadialKeys.App.Native;
 
 namespace RadialKeys.App;
 
+/// <summary>
+/// While open, mouse motion drives a pointer drawn inside the keyboard (the real cursor stays put, so a
+/// game underneath never sees it move); clicking acts on whatever the pointer is over.
+/// </summary>
 internal sealed class KeyboardController : IDisposable
 {
     private const int EchoLength = 64;
+    private const uint VkEscape = 0x1B;
 
-    private readonly RadialView view = new();
+    private readonly RingGeometry geometry = new();
+    private readonly RadialView view;
     private readonly RadialWindow window;
     private readonly MouseCapture capture;
     private readonly KeySender sender = new();
+    private readonly HotkeyListener hotkeys;
     private readonly Action<string> haptic;
     private readonly StringBuilder echo = new();
     private AppSettings settings = new();
     private Layout? layout;
-    private Localizer? localizer;
-    private RadialSelector selector = new();
     private int page;
+    private Localizer? localizer;
+    private Vec pointer;
+    private Hit hit = Hit.None;
 
-    public KeyboardController(Dispatcher dispatcher, Action<string> haptic)
+    public KeyboardController(Dispatcher dispatcher, HotkeyListener hotkeys, Action<string> haptic)
     {
+        this.hotkeys = hotkeys;
         this.haptic = haptic;
-        window = new RadialWindow(view);
+        view = new RadialView(geometry);
+        window = new RadialWindow(view, geometry);
         capture = new MouseCapture(dispatcher);
         capture.Moved += OnMoved;
         capture.Acted += OnAction;
@@ -34,15 +44,15 @@ internal sealed class KeyboardController : IDisposable
 
     private LayoutPage CurrentPage => layout!.Pages[page];
 
-    public void Configure(AppSettings settings, Layout layout, Localizer localizer)
+    public void Configure(AppSettings settings, Layout layout, Localizer localizer, Theme theme)
     {
         this.settings = settings;
         this.layout = layout;
         this.localizer = localizer;
-        selector = new RadialSelector(LayoutParser.PetalCount, settings.Travel, settings.Deadzone);
         sender.Mode = settings.InputMode;
         view.Scale = settings.Scale;
-        view.Hints = [localizer["hint.petal"], localizer["hint.center"], localizer["hint.buttons"]];
+        view.Theme = theme;
+        view.Labels = ViewLabels.From(localizer);
         page = 0;
         view.InvalidateMeasure();
         Refresh();
@@ -62,11 +72,13 @@ internal sealed class KeyboardController : IDisposable
             return;
 
         page = 0;
-        selector.Reset();
+        pointer = geometry.Center;
+        hit = geometry.HitTest(pointer);
         Refresh();
         GetCursorPos(out var cursor);
         window.ShowAt(cursor, settings.Anchor == Anchor.Center);
         capture.Start();
+        hotkeys.Register(HotkeyIds.Escape, 0, VkEscape);
         IsOpen = true;
         haptic(HapticEvent.Open);
     }
@@ -77,6 +89,7 @@ internal sealed class KeyboardController : IDisposable
             return;
 
         IsOpen = false;
+        hotkeys.Unregister(HotkeyIds.Escape);
         capture.Stop();
         window.Hide();
         haptic(HapticEvent.Close);
@@ -84,19 +97,25 @@ internal sealed class KeyboardController : IDisposable
 
     public void Dispose()
     {
+        hotkeys.Unregister(HotkeyIds.Escape);
         capture.Dispose();
         window.Close();
     }
 
     private void OnMoved(int dx, int dy)
     {
-        var changed = selector.Move(dx, dy);
-        view.StickX = selector.X;
-        view.StickY = selector.Y;
-        view.Sector = selector.Sector;
+        pointer = geometry.Clamp(pointer + (new Vec(dx, dy) * (settings.PointerSpeed / view.PixelScale)));
+        var next = geometry.HitTest(pointer);
+        if (next != hit)
+        {
+            hit = next;
+            if (next.Kind != HitKind.None)
+                haptic(HapticEvent.Hover);
+        }
+
+        view.Pointer = pointer;
+        view.Hit = hit;
         view.InvalidateVisual();
-        if (changed && selector.Sector != RadialSelector.Center)
-            haptic(HapticEvent.Hover);
     }
 
     private void OnAction(MouseAction action)
@@ -106,52 +125,59 @@ internal sealed class KeyboardController : IDisposable
 
         switch (action)
         {
-            case MouseAction.Middle:
-                Emit(KeyToken.FromKey(NamedKey.Enter));
-                return;
-            case MouseAction.Back:
-                Emit(KeyToken.FromKey(NamedKey.Backspace));
-                return;
-            case MouseAction.Forward:
-                Emit(KeyToken.FromText(" "));
-                return;
-            case MouseAction.TiltLeft:
-                Emit(KeyToken.FromKey(NamedKey.Left));
-                return;
-            case MouseAction.TiltRight:
-                Emit(KeyToken.FromKey(NamedKey.Right));
-                return;
-        }
-
-        var slot = action switch
-        {
-            MouseAction.Left => Slot.Left,
-            MouseAction.Right => Slot.Right,
-            MouseAction.WheelUp => Slot.Up,
-            _ => Slot.Down,
-        };
-
-        if (selector.Sector != RadialSelector.Center)
-        {
-            var token = CurrentPage[selector.Sector, slot];
-            if (!token.IsEmpty)
-                Emit(token);
-            return;
-        }
-
-        switch (slot)
-        {
-            case Slot.Left:
-                Emit(KeyToken.FromText(" "));
+            case MouseAction.Left:
+                Activate(hit);
                 break;
-            case Slot.Right:
+            case MouseAction.Right:
                 Close();
                 break;
-            case Slot.Up:
+            case MouseAction.WheelUp:
                 ChangePage(-1);
                 break;
-            case Slot.Down:
+            case MouseAction.WheelDown:
                 ChangePage(1);
+                break;
+            case MouseAction.Middle:
+                Emit(KeyToken.FromKey(NamedKey.Enter));
+                break;
+            case MouseAction.Back:
+                Emit(KeyToken.FromKey(NamedKey.Backspace));
+                break;
+            case MouseAction.Forward:
+                Emit(KeyToken.FromText(" "));
+                break;
+            case MouseAction.TiltLeft:
+                Emit(KeyToken.FromKey(NamedKey.Left));
+                break;
+            case MouseAction.TiltRight:
+                Emit(KeyToken.FromKey(NamedKey.Right));
+                break;
+        }
+    }
+
+    private void Activate(Hit target)
+    {
+        switch (target.Kind)
+        {
+            case HitKind.Key:
+                var token = CurrentPage[target.Petal, target.Slot];
+                if (!token.IsEmpty)
+                    Emit(token);
+                break;
+            case HitKind.Hub:
+                ChangePage(1);
+                break;
+            case HitKind.Action when target.Action == RingAction.Close:
+            case HitKind.Outside:
+                Close();
+                break;
+            case HitKind.Action:
+                Emit(target.Action switch
+                {
+                    RingAction.Backspace => KeyToken.FromKey(NamedKey.Backspace),
+                    RingAction.Enter => KeyToken.FromKey(NamedKey.Enter),
+                    _ => KeyToken.FromText(" "),
+                });
                 break;
         }
     }
@@ -214,10 +240,9 @@ internal sealed class KeyboardController : IDisposable
         view.PageName = localizer.Get($"page.{current.Id}", current.Id);
         view.PageIndex = page;
         view.PageCount = layout.Pages.Count;
-        view.Sector = selector.Sector;
-        view.StickX = selector.X;
-        view.StickY = selector.Y;
         view.Echo = echo.ToString();
+        view.Hit = hit;
+        view.Pointer = pointer;
         view.InvalidateVisual();
     }
 }
