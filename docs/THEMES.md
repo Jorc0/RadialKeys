@@ -22,6 +22,7 @@ Pick a theme from the tray icon (*Theme*) or with `"theme": "<id>"` in `settings
    RadialKeys.exe --preview my-theme preview.png
    RadialKeys.exe --preview C:\path\to\my-theme.json preview.png
    RadialKeys.exe --preview my-theme preview.png es    # labels and layout in another language
+   RadialKeys.exe --preview my-theme preview.png en stick    # joystick mode
    ```
 
 5. Choose it from the tray menu (use *Reload settings* if it is not listed yet).
@@ -34,7 +35,7 @@ If a theme has an error, RadialKeys tells you what and where in a notification a
 |---|---|---|
 | `id` | — | Required. Unique, matches the file name by convention. |
 | `name` | `Default` | Shown in the menu. Bundled themes are translated through `theme.<id>` keys in `assets/locales`. |
-| `shape` | `petals` | `petals` (eight circles) or `segments` (eight ring slices). |
+| `shape` | `segments` | `segments` (eight ring slices) or `petals` (eight separate circles). |
 | `fontFamily` | `Segoe UI` | Any installed font. A comma-separated list works as fallback: `"Bahnschrift, Segoe UI"`. |
 | `fontWeight` | `SemiBold` | `Thin`, `Light`, `Normal`, `Medium`, `SemiBold`, `Bold`, `ExtraBold`, `Black`. |
 | `fontSize` | `20` | Size of the keys. |
@@ -58,10 +59,10 @@ Colors are `#RRGGBB` or `#AARRGGBB` (`AA` is opacity: `00` transparent, `FF` sol
 | `disc`, `discBorder` | The big circle. |
 | `petal`, `petalBorder` | Each group of four keys. |
 | `petalHover` | The group under the pointer (also the center when hovered). |
-| `key` | Key labels. |
+| `key` | Key labels, and the outline of the small mice shown in joystick mode. |
 | `keyHover`, `keyHoverBackground` | Label and circle of the key under the pointer. |
 | `hub`, `hubText` | Center button that switches pages. |
-| `accent` | Outline of the hovered item, current page dot. |
+| `accent` | Outline of the hovered item, current page dot, the lit part of the small mice and the joystick dot. |
 | `button`, `buttonHover`, `buttonText` | Delete, Space, Enter and Close buttons. |
 | `close` | Close button text, and the pointer when it is outside (click closes). |
 | `pointer`, `pointerBorder` | Pointer ring and its outline. |

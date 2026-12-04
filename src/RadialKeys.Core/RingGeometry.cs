@@ -55,8 +55,8 @@ public sealed class RingGeometry
     public const double DiscRadius = 200;
     public const double HubRadius = 56;
     public const double PetalDistance = 138;
-    public const double PetalRadius = 56;
-    public const double GlyphOffset = 27;
+    public const double PetalRadius = 48;
+    public const double GlyphOffset = 26;
     public const double BarHeight = 52;
     public const double ButtonGap = 8;
 

@@ -22,6 +22,7 @@ El tema se elige en el icono de la bandeja (*Tema*) o con `"theme": "<id>"` en `
    RadialKeys.exe --preview mi-tema vista.png
    RadialKeys.exe --preview C:\ruta\a\mi-tema.json vista.png
    RadialKeys.exe --preview mi-tema vista.png en    # textos y distribución en otro idioma
+   RadialKeys.exe --preview mi-tema vista.png es stick    # modo joystick
    ```
 
 5. Elígelo en el menú de la bandeja (usa *Recargar ajustes* si todavía no aparece).
@@ -34,7 +35,7 @@ Si un tema tiene un error, RadialKeys avisa con una notificación de qué y dón
 |---|---|---|
 | `id` | — | Obligatorio. Único; por costumbre, igual que el nombre del archivo. |
 | `name` | `Default` | Lo que sale en el menú. Los temas incluidos se traducen con las claves `theme.<id>` de `assets/locales`. |
-| `shape` | `petals` | `petals` (ocho círculos) o `segments` (ocho porciones de anillo). |
+| `shape` | `segments` | `segments` (ocho porciones de anillo) o `petals` (ocho círculos separados). |
 | `fontFamily` | `Segoe UI` | Cualquier fuente instalada. Admite una lista de reserva separada por comas: `"Bahnschrift, Segoe UI"`. |
 | `fontWeight` | `SemiBold` | `Thin`, `Light`, `Normal`, `Medium`, `SemiBold`, `Bold`, `ExtraBold`, `Black`. |
 | `fontSize` | `20` | Tamaño de las teclas. |
@@ -58,10 +59,10 @@ Los colores van como `#RRGGBB` o `#AARRGGBB` (`AA` es la opacidad: `00` transpar
 | `disc`, `discBorder` | El círculo grande. |
 | `petal`, `petalBorder` | Cada grupo de cuatro teclas. |
 | `petalHover` | El grupo bajo el puntero (también el centro cuando está encima). |
-| `key` | Letras de las teclas. |
+| `key` | Letras de las teclas, y el contorno de los ratoncitos del modo joystick. |
 | `keyHover`, `keyHoverBackground` | Letra y círculo de la tecla bajo el puntero. |
 | `hub`, `hubText` | Botón central que cambia de página. |
-| `accent` | Contorno de lo que está bajo el puntero, punto de la página actual. |
+| `accent` | Contorno de lo que está bajo el puntero, punto de la página actual, la parte encendida de los ratoncitos y el punto del joystick. |
 | `button`, `buttonHover`, `buttonText` | Botones Borrar, Espacio, Intro y Cerrar. |
 | `close` | Texto del botón Cerrar, y el puntero cuando está fuera (un clic cierra). |
 | `pointer`, `pointerBorder` | Anillo del puntero y su contorno. |

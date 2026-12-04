@@ -4,6 +4,8 @@ using Forms = System.Windows.Forms;
 
 namespace RadialKeys.App;
 
+internal sealed record ChoiceMenu(string Title, IReadOnlyList<(string Id, string Name)> Options, string Current, Action<string> Choose);
+
 internal sealed class TrayIcon : IDisposable
 {
     private const int TooltipLimit = 63;
@@ -15,23 +17,13 @@ internal sealed class TrayIcon : IDisposable
         icon = new Forms.NotifyIcon { Icon = new Drawing.Icon(stream), Visible = true };
     }
 
-    public event Action<string>? LayoutRequested;
-
-    public event Action<string>? ThemeRequested;
-
     public event Action? SettingsRequested;
 
     public event Action? ReloadRequested;
 
     public event Action? ExitRequested;
 
-    public void Build(
-        Localizer localizer,
-        string hotkey,
-        IReadOnlyList<(string Id, string Name)> layouts,
-        string currentLayout,
-        IReadOnlyList<(string Id, string Name)> themes,
-        string currentTheme)
+    public void Build(Localizer localizer, string hotkey, IReadOnlyList<ChoiceMenu> choices)
     {
         var tooltip = $"{localizer["app.name"]} · {hotkey}";
         icon.Text = tooltip.Length > TooltipLimit ? tooltip[..TooltipLimit] : tooltip;
@@ -40,8 +32,8 @@ internal sealed class TrayIcon : IDisposable
         menu.Items.Add(new Forms.ToolStripMenuItem($"{localizer["tray.open"]}: {hotkey}") { Enabled = false });
         menu.Items.Add(new Forms.ToolStripSeparator());
 
-        menu.Items.Add(Choices(localizer["tray.layout"], layouts, currentLayout, id => LayoutRequested?.Invoke(id)));
-        menu.Items.Add(Choices(localizer["tray.theme"], themes, currentTheme, id => ThemeRequested?.Invoke(id)));
+        foreach (var choice in choices)
+            menu.Items.Add(Choices(choice));
         menu.Items.Add(localizer["tray.settings"], null, (_, _) => SettingsRequested?.Invoke());
         menu.Items.Add(localizer["tray.reload"], null, (_, _) => ReloadRequested?.Invoke());
         menu.Items.Add(new Forms.ToolStripSeparator());
@@ -52,14 +44,14 @@ internal sealed class TrayIcon : IDisposable
         previous?.Dispose();
     }
 
-    private static Forms.ToolStripMenuItem Choices(string title, IReadOnlyList<(string Id, string Name)> options, string current, Action<string> choose)
+    private static Forms.ToolStripMenuItem Choices(ChoiceMenu choice)
     {
-        var item = new Forms.ToolStripMenuItem(title);
-        foreach (var (id, name) in options)
+        var item = new Forms.ToolStripMenuItem(choice.Title);
+        foreach (var (id, name) in choice.Options)
         {
-            item.DropDownItems.Add(new Forms.ToolStripMenuItem(name, null, (_, _) => choose(id))
+            item.DropDownItems.Add(new Forms.ToolStripMenuItem(name, null, (_, _) => choice.Choose(id))
             {
-                Checked = string.Equals(id, current, StringComparison.OrdinalIgnoreCase),
+                Checked = string.Equals(id, choice.Current, StringComparison.OrdinalIgnoreCase),
             });
         }
 

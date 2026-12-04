@@ -1,7 +1,7 @@
 {
   "id": "default",
   "name": "Default",
-  "shape": "petals",
+  "shape": "segments",
   "fontFamily": "Segoe UI",
   "fontWeight": "SemiBold",
   "fontSize": 20,

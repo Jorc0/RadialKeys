@@ -48,6 +48,15 @@ public class RingGeometryTests
     }
 
     [Fact]
+    public void Petal_circles_do_not_overlap_and_stay_between_hub_and_rim()
+    {
+        var neighbours = (geometry.PetalCenter(0) - geometry.PetalCenter(1)).Length;
+        Assert.True(neighbours > 2 * RingGeometry.PetalRadius);
+        Assert.True(RingGeometry.PetalDistance + RingGeometry.PetalRadius <= RingGeometry.DiscRadius);
+        Assert.True(RingGeometry.PetalDistance - RingGeometry.PetalRadius >= RingGeometry.HubRadius);
+    }
+
+    [Fact]
     public void Clamp_keeps_the_pointer_inside_the_window()
     {
         Assert.Equal(new Vec(0, geometry.Height), geometry.Clamp(new Vec(-50, geometry.Height + 50)));

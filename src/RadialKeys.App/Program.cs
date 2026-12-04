@@ -9,7 +9,10 @@ internal static class Program
     private static int Main(string[] args)
     {
         if (args is ["--preview", var theme, ..])
-            return ThemePreview.Render(theme, args.ElementAtOrDefault(2), args.ElementAtOrDefault(3));
+        {
+            var control = Enum.TryParse<ControlMode>(args.ElementAtOrDefault(4), ignoreCase: true, out var mode) ? mode : ControlMode.Pointer;
+            return ThemePreview.Render(theme, args.ElementAtOrDefault(2), args.ElementAtOrDefault(3), control);
+        }
 
         var command = args
             .Select(a => a.TrimStart('-', '/').ToLowerInvariant())
@@ -42,15 +45,24 @@ internal static class Program
         return app.Run();
     }
 
+    /// <summary>Waits until the running instance has fully exited, so a build can overwrite its files right away.</summary>
     private static bool WaitForExit(Mutex instance)
     {
         try
         {
-            return instance.WaitOne(TimeSpan.FromSeconds(5));
+            instance.WaitOne(TimeSpan.FromSeconds(5));
         }
         catch (AbandonedMutexException)
         {
-            return true;
         }
+
+        using var self = System.Diagnostics.Process.GetCurrentProcess();
+        foreach (var other in System.Diagnostics.Process.GetProcessesByName(self.ProcessName).Where(p => p.Id != self.Id))
+        {
+            using (other)
+                other.WaitForExit(TimeSpan.FromSeconds(5));
+        }
+
+        return true;
     }
 }

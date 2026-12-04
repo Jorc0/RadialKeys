@@ -22,7 +22,7 @@ public sealed class Theme
 
     public string Name { get; set; } = "Default";
 
-    public ThemeShape Shape { get; set; } = ThemeShape.Petals;
+    public ThemeShape Shape { get; set; } = ThemeShape.Segments;
 
     public string FontFamily { get; set; } = "Segoe UI";
 

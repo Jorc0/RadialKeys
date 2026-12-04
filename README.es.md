@@ -8,7 +8,11 @@ Un teclado en pantalla radial que se maneja solo con el ratón, como los teclado
 
 ## Cómo se usa
 
-Pulsa el atajo (por defecto `Ctrl+Alt+Shift+K`; lo ideal es asignarlo a un botón del ratón en Logi Options+). El teclado aparece alrededor del cursor con su propio puntero: mueve el ratón hasta una tecla y haz clic, como en cualquier teclado en pantalla. Cada punto del anillo pertenece a la tecla más cercana, así que es difícil fallar.
+Pulsa el atajo (por defecto `Ctrl+Alt+Shift+K`; lo ideal es asignarlo a un botón del ratón en Logi Options+). El teclado aparece alrededor del cursor. Hay dos formas de manejarlo; se cambia en el menú de la bandeja (*Manejo*) o con `control` en `settings.json`.
+
+![Apuntar y hacer clic (izquierda) y joystick (derecha)](docs/images/modes.png)
+
+**Apuntar y hacer clic** (por defecto). El teclado tiene su propio puntero: mueve el ratón hasta una tecla y haz clic, como en cualquier teclado en pantalla. Cada punto del anillo pertenece a la tecla más cercana, así que es difícil fallar.
 
 | Entrada | Qué hace |
 |---|---|
@@ -16,6 +20,19 @@ Pulsa el atajo (por defecto `Ctrl+Alt+Shift+K`; lo ideal es asignarlo a un botó
 | Botones Borrar / Espacio / Intro / Cerrar | lo que dicen |
 | Clic fuera del teclado, clic derecho o `Esc` | cerrar |
 | Rueda | página anterior / siguiente |
+
+**Joystick.** El ratón hace de joystick, como en los teclados de las consolas: lo empujas hacia un grupo de cuatro y el botón que pulsas elige la tecla. No hay que apuntar a nada, así que con práctica es rápido y se puede hacer sin mirar. El grupo elegido enseña un ratoncito junto a cada tecla con encendida la parte que la escribe.
+
+| Entrada | Con un grupo elegido | En el centro |
+|---|---|---|
+| Clic izquierdo / derecho | tecla de la izquierda / derecha | espacio / cerrar |
+| Rueda arriba / abajo | tecla de arriba / abajo | página anterior / siguiente |
+| `Esc` | cerrar | cerrar |
+
+En los dos modos:
+
+| Entrada | Qué hace |
+|---|---|
 | Botones laterales atrás / adelante | Retroceso / espacio |
 | Clic central | Intro (cierra, por defecto) |
 | Rueda horizontal | ← / → |
@@ -66,7 +83,10 @@ Los ajustes, los registros y tus propias distribuciones, temas y traducciones es
 | `anchor` | `cursor` | `cursor` o `center` (centro del monitor). |
 | `inputMode` | `auto` | `auto` (códigos de escaneo cuando se puede) o `unicode`. |
 | `theme` | `default` | Tema (ver [docs/THEMES.es.md](docs/THEMES.es.md)). |
+| `control` | `pointer` | `pointer` (apuntar y hacer clic) o `stick` (joystick). |
 | `pointerSpeed` | `1.0` | Velocidad del puntero respecto al cursor normal. |
+| `travel` | `140` | Joystick: recorrido del ratón, en píxeles, para llegar a un grupo. |
+| `deadzone` | `0.35` | Joystick: parte de `travel` que todavía cuenta como centro. |
 | `closeAfterEnter` | `true` | Cerrar el teclado tras pulsar Intro. |
 | `scale` | `1.0` | Tamaño del teclado. |
 

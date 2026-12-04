@@ -33,8 +33,6 @@ internal sealed class AppHost(Application app) : IDisposable
                 keyboard.Close();
         };
         tray = new TrayIcon();
-        tray.LayoutRequested += id => ChangeSetting(s => s.Layout = id);
-        tray.ThemeRequested += id => ChangeSetting(s => s.Theme = id);
         tray.SettingsRequested += () => Process.Start(new ProcessStartInfo(home) { UseShellExecute = true });
         tray.ReloadRequested += () => Reload();
         tray.ExitRequested += Quit;
@@ -125,9 +123,17 @@ internal sealed class AppHost(Application app) : IDisposable
         if (!registered)
             Warn(localizer.Format("error.hotkey", settings.Hotkey));
 
+        var controls = Enum.GetValues<ControlMode>()
+            .Select(mode => (mode.ToString(), localizer[$"control.{mode.ToString().ToLowerInvariant()}"]))
+            .ToArray();
         var themeNames = themes.List().Select(t => (t.Id, localizer.Get($"theme.{t.Id}", t.Name))).ToArray();
-        tray!.Build(localizer, hotkeyText, layouts.List(), layout.Id, themeNames, theme.Id);
-        FileLog.Info($"Language {localizer.Language}, layout {layout.Id}, theme {theme.Id}, hotkey {hotkeyText} ({(registered ? "registered" : "failed")})");
+        tray!.Build(localizer, hotkeyText,
+        [
+            new ChoiceMenu(localizer["tray.control"], controls, settings.Control.ToString(), id => ChangeSetting(s => s.Control = Enum.Parse<ControlMode>(id))),
+            new ChoiceMenu(localizer["tray.layout"], layouts.List(), layout.Id, id => ChangeSetting(s => s.Layout = id)),
+            new ChoiceMenu(localizer["tray.theme"], themeNames, theme.Id, id => ChangeSetting(s => s.Theme = id)),
+        ]);
+        FileLog.Info($"Language {localizer.Language}, layout {layout.Id}, theme {theme.Id}, control {settings.Control}, hotkey {hotkeyText} ({(registered ? "registered" : "failed")})");
         return (localizer, hotkeyText);
     }
 

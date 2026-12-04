@@ -6,8 +6,9 @@ using static RadialKeys.App.Native;
 namespace RadialKeys.App;
 
 /// <summary>
-/// While open, mouse motion drives a pointer drawn inside the keyboard (the real cursor stays put, so a
-/// game underneath never sees it move); clicking acts on whatever the pointer is over.
+/// The real cursor stays put while open, so a game underneath never sees it move. In pointer mode the
+/// mouse drives a pointer drawn inside the keyboard and clicks act on what it is over; in stick mode the
+/// motion is a virtual analog stick that selects a group, and the button pressed selects the key.
 /// </summary>
 internal sealed class KeyboardController : IDisposable
 {
@@ -28,6 +29,7 @@ internal sealed class KeyboardController : IDisposable
     private Localizer? localizer;
     private Vec pointer;
     private Hit hit = Hit.None;
+    private RadialSelector selector = new();
 
     public KeyboardController(Dispatcher dispatcher, HotkeyListener hotkeys, Action<string> haptic)
     {
@@ -50,9 +52,11 @@ internal sealed class KeyboardController : IDisposable
         this.layout = layout;
         this.localizer = localizer;
         sender.Mode = settings.InputMode;
+        selector = new RadialSelector(LayoutParser.PetalCount, settings.Travel, settings.Deadzone);
+        view.Control = settings.Control;
         view.Scale = settings.Scale;
         view.Theme = theme;
-        view.Labels = ViewLabels.From(localizer);
+        view.Labels = ViewLabels.From(localizer, settings.Control);
         page = 0;
         view.InvalidateMeasure();
         Refresh();
@@ -72,8 +76,9 @@ internal sealed class KeyboardController : IDisposable
             return;
 
         page = 0;
+        selector.Reset();
         pointer = geometry.Center;
-        hit = geometry.HitTest(pointer);
+        hit = settings.Control == ControlMode.Stick ? new Hit(HitKind.Hub) : geometry.HitTest(pointer);
         Refresh();
         GetCursorPos(out var cursor);
         window.ShowAt(cursor, settings.Anchor == Anchor.Center);
@@ -104,12 +109,23 @@ internal sealed class KeyboardController : IDisposable
 
     private void OnMoved(int dx, int dy)
     {
-        pointer = geometry.Clamp(pointer + (new Vec(dx, dy) * (settings.PointerSpeed / view.PixelScale)));
-        var next = geometry.HitTest(pointer);
+        Hit next;
+        if (settings.Control == ControlMode.Stick)
+        {
+            selector.Move(dx, dy);
+            pointer = geometry.Center + (new Vec(selector.X, selector.Y) * RingGeometry.PetalDistance);
+            next = selector.Sector == RadialSelector.Center ? new Hit(HitKind.Hub) : new Hit(HitKind.Key, selector.Sector);
+        }
+        else
+        {
+            pointer = geometry.Clamp(pointer + (new Vec(dx, dy) * (settings.PointerSpeed / view.PixelScale)));
+            next = geometry.HitTest(pointer);
+        }
+
         if (next != hit)
         {
             hit = next;
-            if (next.Kind != HitKind.None)
+            if (next.Kind != HitKind.None && !(settings.Control == ControlMode.Stick && next.Kind == HitKind.Hub))
                 haptic(HapticEvent.Hover);
         }
 
@@ -122,6 +138,12 @@ internal sealed class KeyboardController : IDisposable
     {
         if (!IsOpen)
             return;
+
+        if (settings.Control == ControlMode.Stick && StickSlot(action) is { } slot)
+        {
+            PressStick(slot);
+            return;
+        }
 
         switch (action)
         {
@@ -151,6 +173,43 @@ internal sealed class KeyboardController : IDisposable
                 break;
             case MouseAction.TiltRight:
                 Emit(KeyToken.FromKey(NamedKey.Right));
+                break;
+        }
+    }
+
+    private static Slot? StickSlot(MouseAction action) => action switch
+    {
+        MouseAction.Left => Slot.Left,
+        MouseAction.Right => Slot.Right,
+        MouseAction.WheelUp => Slot.Up,
+        MouseAction.WheelDown => Slot.Down,
+        _ => null,
+    };
+
+    /// <summary>In stick mode the button picks a key of the selected group; at the center it types a space, closes or turns the page.</summary>
+    private void PressStick(Slot slot)
+    {
+        if (selector.Sector != RadialSelector.Center)
+        {
+            var token = CurrentPage[selector.Sector, slot];
+            if (!token.IsEmpty)
+                Emit(token);
+            return;
+        }
+
+        switch (slot)
+        {
+            case Slot.Left:
+                Emit(KeyToken.FromText(" "));
+                break;
+            case Slot.Right:
+                Close();
+                break;
+            case Slot.Up:
+                ChangePage(-1);
+                break;
+            case Slot.Down:
+                ChangePage(1);
                 break;
         }
     }

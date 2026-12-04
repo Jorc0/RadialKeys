@@ -8,12 +8,12 @@ using RadialKeys.Core;
 namespace RadialKeys.App;
 
 /// <summary>
-/// <c>RadialKeys.exe --preview &lt;theme id or .json path&gt; [output.png] [language]</c> renders the keyboard
-/// with a hovered key and some typed text, so theme authors can check their work without opening it.
+/// <c>RadialKeys.exe --preview &lt;theme id or .json path&gt; [output.png] [language] [pointer|stick]</c> renders
+/// the keyboard with a selected key and some typed text, so theme authors can check their work without opening it.
 /// </summary>
 internal static class ThemePreview
 {
-    public static int Render(string themeArgument, string? output, string? language)
+    public static int Render(string themeArgument, string? output, string? language, ControlMode control)
     {
         var home = AppPaths.ResolveHome();
         var root = AppContext.BaseDirectory;
@@ -32,9 +32,12 @@ internal static class ThemePreview
             PageName = localizer.Get($"page.{layout.Pages[0].Id}", layout.Pages[0].Id),
             PageCount = layout.Pages.Count,
             Echo = "RadialKeys",
+            Control = control,
             Hit = new Hit(HitKind.Key, 1, Slot.Right),
-            Pointer = geometry.GlyphCenter(1, Slot.Right) + new Vec(14, 14),
-            Labels = ViewLabels.From(localizer),
+            Pointer = control == ControlMode.Stick
+                ? geometry.Center + ((geometry.PetalCenter(1) - geometry.Center) * 0.85)
+                : geometry.GlyphCenter(1, Slot.Right) + new Vec(14, 14),
+            Labels = ViewLabels.From(localizer, control),
         };
         var size = new Size(geometry.Width, geometry.Height);
         view.Measure(size);

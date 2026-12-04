@@ -8,7 +8,11 @@ A radial on-screen keyboard you drive with the mouse alone, in the spirit of the
 
 ## How it works
 
-Press the hotkey (default `Ctrl+Alt+Shift+K`, ideally mapped to a mouse button in Logi Options+). The keyboard appears around the cursor with its own pointer: move the mouse to a key and click it, like any on-screen keyboard. Every point of the ring belongs to its nearest key, so targets are large and forgiving.
+Press the hotkey (default `Ctrl+Alt+Shift+K`, ideally mapped to a mouse button in Logi Options+). The keyboard appears around the cursor. There are two ways to drive it; switch in the tray menu (*Control*) or with `control` in `settings.json`.
+
+![Point and click (left) and joystick (right)](docs/images/modes.png)
+
+**Point and click** (default). The keyboard has its own pointer: move the mouse to a key and click it, like any on-screen keyboard. Every point of the ring belongs to its nearest key, so targets are large and forgiving.
 
 | Input | Does |
 |---|---|
@@ -16,6 +20,19 @@ Press the hotkey (default `Ctrl+Alt+Shift+K`, ideally mapped to a mouse button i
 | Delete / Space / Enter / Close buttons | what they say |
 | Click outside the keyboard, right click or `Esc` | close |
 | Wheel | previous / next page |
+
+**Joystick.** The mouse works like an analog stick, as on game-console keyboards: push it toward a group of four and the button you press picks the key. Nothing has to be aimed at, so with practice it is fast and can be done without looking. The chosen group shows a small mouse next to each key with the part that types it lit up.
+
+| Input | Group selected | Center |
+|---|---|---|
+| Left / right click | left / right key | space / close |
+| Wheel up / down | top / bottom key | previous / next page |
+| `Esc` | close | close |
+
+In both modes:
+
+| Input | Does |
+|---|---|
 | Back / forward side buttons | Backspace / space |
 | Middle click | Enter (closes by default) |
 | Horizontal wheel | ← / → |
@@ -66,7 +83,10 @@ Settings, logs and your own layouts, themes and translations live in `%APPDATA%\
 | `anchor` | `cursor` | `cursor` or `center` of the monitor. |
 | `inputMode` | `auto` | `auto` (scan codes when possible) or `unicode`. |
 | `theme` | `default` | Theme id (see [docs/THEMES.md](docs/THEMES.md)). |
+| `control` | `pointer` | `pointer` (point and click) or `stick` (joystick). |
 | `pointerSpeed` | `1.0` | Pointer speed relative to the normal cursor. |
+| `travel` | `140` | Joystick: mouse travel, in pixels, to reach a group. |
+| `deadzone` | `0.35` | Joystick: share of `travel` that still counts as the center. |
 | `closeAfterEnter` | `true` | Close the keyboard after Enter. |
 | `scale` | `1.0` | Size of the keyboard. |
 

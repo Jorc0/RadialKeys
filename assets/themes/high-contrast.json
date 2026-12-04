@@ -1,6 +1,7 @@
 {
   "id": "high-contrast",
   "name": "High contrast",
+  "shape": "petals",
   "fontFamily": "Segoe UI",
   "fontWeight": "Bold",
   "fontSize": 24,

@@ -8,10 +8,14 @@ namespace RadialKeys.App;
 
 internal sealed record ViewLabels(string Hint, string Outside, IReadOnlyDictionary<RingAction, string> Actions)
 {
-    public static ViewLabels From(Localizer localizer) => new(
-        localizer["hint.main"],
-        localizer["hint.outside"],
-        Enum.GetValues<RingAction>().ToDictionary(a => a, a => localizer[$"action.{a.ToString().ToLowerInvariant()}"]));
+    public static ViewLabels From(Localizer localizer, ControlMode control)
+    {
+        var prefix = control == ControlMode.Stick ? "stick" : "action";
+        return new(
+            localizer[control == ControlMode.Stick ? "hint.stick" : "hint.main"],
+            localizer["hint.outside"],
+            Enum.GetValues<RingAction>().ToDictionary(a => a, a => localizer[$"{prefix}.{a.ToString().ToLowerInvariant()}"]));
+    }
 }
 
 internal sealed class RadialView : FrameworkElement
@@ -19,6 +23,8 @@ internal sealed class RadialView : FrameworkElement
     private const int EchoVisible = 32;
     private const double SegmentInset = 8;
     private const double SegmentGapDegrees = 1.5;
+    private const double MouseHintOffset = 14;
+    private const double StickGlyphOffset = 36;
 
     private readonly RingGeometry geometry;
     private readonly Dictionary<(string, double, Brush), FormattedText> texts = [];
@@ -61,6 +67,8 @@ internal sealed class RadialView : FrameworkElement
     public int PageIndex { get; set; }
 
     public int PageCount { get; set; }
+
+    public ControlMode Control { get; set; }
 
     public string Echo { get; set; } = string.Empty;
 
@@ -137,6 +145,7 @@ internal sealed class RadialView : FrameworkElement
         else
             dc.DrawEllipse(fill, pen, Point(geometry.PetalCenter(petal)), RingGeometry.PetalRadius, RingGeometry.PetalRadius);
 
+        var stick = Control == ControlMode.Stick;
         foreach (var slot in Enum.GetValues<Slot>())
         {
             var label = Page![petal, slot].Label;
@@ -144,7 +153,15 @@ internal sealed class RadialView : FrameworkElement
                 continue;
 
             var glyph = Point(geometry.GlyphCenter(petal, slot));
-            if (hovered && Hit.Slot == slot)
+            if (hovered && stick)
+            {
+                // The chosen group spreads its keys out to fit a hint between each key and the middle.
+                var center = geometry.PetalCenter(petal);
+                var direction = (geometry.GlyphCenter(petal, slot) - center) * (1 / RingGeometry.GlyphOffset);
+                DrawText(dc, label, Point(center + (direction * StickGlyphOffset)), theme.FontSize + 2, p.Key);
+                DrawMouseHint(dc, Point(center + (direction * MouseHintOffset)), slot);
+            }
+            else if (hovered && Hit.Slot == slot)
             {
                 var radius = Math.Min(theme.HoverFontSize * 0.75, RingGeometry.GlyphOffset * 0.8);
                 dc.DrawEllipse(p.KeyHoverBackground, null, glyph, radius, radius);
@@ -157,11 +174,50 @@ internal sealed class RadialView : FrameworkElement
         }
     }
 
+    /// <summary>A tiny mouse with the part that types this key filled in: left or right button, or the wheel with an arrow.</summary>
+    private void DrawMouseHint(DrawingContext dc, Point at, Slot slot)
+    {
+        const double width = 12, height = 17, split = 7;
+        var p = palette;
+        var body = new Rect(at.X - (width / 2), at.Y - (height / 2), width, height);
+        var buttons = body.Top + split;
+
+        if (slot is Slot.Left or Slot.Right)
+            dc.DrawRoundedRectangle(p.Accent, null, new Rect(slot == Slot.Left ? body.Left : at.X, body.Top, width / 2, split), 2, 2);
+
+        dc.DrawRoundedRectangle(null, p.HintPen, body, 5, 5);
+        dc.DrawLine(p.HintPen, new Point(body.Left, buttons), new Point(body.Right, buttons));
+        dc.DrawLine(p.HintPen, new Point(at.X, body.Top), new Point(at.X, buttons));
+
+        if (slot is Slot.Up or Slot.Down)
+        {
+            dc.DrawRoundedRectangle(p.Accent, null, new Rect(at.X - 1.5, body.Top + 1, 3, split - 1.5), 1.5, 1.5);
+            var up = slot == Slot.Up;
+            var tip = up ? buttons + 2.5 : body.Bottom - 2.5;
+            var baseline = up ? buttons + 7.5 : body.Bottom - 7.5;
+            var arrow = new StreamGeometry();
+            using (var ctx = arrow.Open())
+            {
+                ctx.BeginFigure(new Point(at.X, tip), isFilled: true, isClosed: true);
+                ctx.LineTo(new Point(at.X + 3.5, baseline), false, false);
+                ctx.LineTo(new Point(at.X - 3.5, baseline), false, false);
+            }
+
+            dc.DrawGeometry(p.Accent, null, arrow);
+        }
+    }
+
     private void DrawPointer(DrawingContext dc)
     {
         var p = palette;
         var at = Point(Pointer);
         var r = theme.PointerRadius;
+        if (Control == ControlMode.Stick)
+        {
+            dc.DrawEllipse(p.Accent, p.HintPen, at, r * 0.65, r * 0.65);
+            return;
+        }
+
         if (Hit.Kind == HitKind.Outside)
         {
             dc.DrawLine(p.ClosePen, at + new Vector(-r, -r), at + new Vector(r, r));
@@ -260,6 +316,7 @@ internal sealed class RadialView : FrameworkElement
             ClosePen = Pen(c.Close, Math.Max(theme.HoverBorderWidth, 2.5));
             PointerPen = Pen(c.Pointer, 3);
             PointerOutline = Pen(c.PointerBorder, 6);
+            HintPen = Pen(c.Key, 1.3);
         }
 
         public SolidColorBrush Backdrop { get; }
@@ -309,6 +366,8 @@ internal sealed class RadialView : FrameworkElement
         public Pen PointerPen { get; }
 
         public Pen PointerOutline { get; }
+
+        public Pen HintPen { get; }
 
         public static Color ToColor(string text)
         {

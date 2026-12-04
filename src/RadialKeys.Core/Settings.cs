@@ -15,6 +15,16 @@ public enum InputMode
     Unicode,
 }
 
+/// <summary>
+/// Pointer: aim at a key and click. Stick: the mouse works like an analog stick that picks a group of
+/// four by direction, and the button pressed picks the key, so nothing has to be aimed at.
+/// </summary>
+public enum ControlMode
+{
+    Pointer,
+    Stick,
+}
+
 public sealed class AppSettings
 {
     public string Language { get; set; } = "auto";
@@ -29,7 +39,13 @@ public sealed class AppSettings
 
     public string Theme { get; set; } = "default";
 
+    public ControlMode Control { get; set; } = ControlMode.Pointer;
+
     public double PointerSpeed { get; set; } = 1.0;
+
+    public double Travel { get; set; } = 140;
+
+    public double Deadzone { get; set; } = 0.35;
 
     public bool CloseAfterEnter { get; set; } = true;
 
@@ -38,6 +54,8 @@ public sealed class AppSettings
     public AppSettings Normalize()
     {
         PointerSpeed = Math.Clamp(PointerSpeed, 0.2, 5);
+        Travel = Math.Clamp(Travel, 30, 1000);
+        Deadzone = Math.Clamp(Deadzone, 0.05, 0.9);
         Scale = Math.Clamp(Scale, 0.5, 3);
         return this;
     }
