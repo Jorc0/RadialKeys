@@ -4,7 +4,7 @@
 
 A radial on-screen keyboard you drive with the mouse alone, in the spirit of the "daisywheel" keyboards of game consoles. It types into whatever window has focus, games included, and never steals that focus. With a Logitech MX Master 4 every key, button and page change can be felt through the mouse's haptic motor.
 
-> Status: early prototype (0.1). It works locally on Windows; expect rough edges.
+> Version 1.0 for Windows 10/11. Feedback and contributions are welcome in [issues](https://github.com/Jorc0/RadialKeys/issues).
 
 ## How it works
 
@@ -55,6 +55,10 @@ Five themes come bundled (default, futuristic, flat light, flat dark, high contr
 | `tests/RadialKeys.Core.Tests` | Unit tests for the core. |
 
 The app and the plugin talk over a per-session named pipe (`RadialKeys-<session>`) with one UTF-8 line per message: the plugin sends `toggle`, `open`, `close` or `quit`; the app answers with `haptic <event>`.
+
+## Install
+
+Download `RadialKeys_<version>.lplug4` from [Releases](https://github.com/Jorc0/RadialKeys/releases) and double-click it: Logi Plugin Service installs it, and the plugin starts the keyboard. Assign the *Radial keyboard* action or the hotkey to a mouse button in Logi Options+. Requires Logi Options+ with Logi Plugin Service 6.4 or later, and the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (Windows offers to install it the first time if it is missing).
 
 ## Build and run
 
@@ -120,6 +124,10 @@ Waveforms can be changed in `src/RadialKeysPlugin/package/events/extra/eventMapp
 - Exclusive fullscreen hides any overlay; use borderless windowed mode.
 - Windows does not let a normal process send input to an elevated one: if the game runs as administrator, RadialKeys must too.
 - Anti-cheat systems may treat injected input differently; check the rules of each game.
+
+## Privacy
+
+RadialKeys collects nothing and never connects to the network. While the keyboard is open it reads mouse input to drive it and sends the keys you choose to the focused window; nothing is recorded. Its only file output is a local log of starts, settings and errors (never typed text) in the settings folder.
 
 ## License
 

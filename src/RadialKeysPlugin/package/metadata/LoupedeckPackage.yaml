@@ -4,8 +4,8 @@ displayName: RadialKeys
 description: Radial on-screen keyboard driven by the mouse alone, with haptic feedback on the MX Master 4. Types into any window, games included.
 icon256x256: Icon256x256.png
 pluginFileName: RadialKeysPlugin.dll
-version: 0.1.0
-author: RadialKeys contributors
+version: 1.0.0
+author: Jorc0
 copyright: Copyright © 2026 RadialKeys contributors.
 
 pluginFolderWin: bin
@@ -21,3 +21,5 @@ minimumLoupedeckVersion: 6.4
 
 license: MIT
 licenseUrl: https://opensource.org/licenses/MIT
+homePageUrl: https://github.com/Jorc0/RadialKeys
+supportPageUrl: https://github.com/Jorc0/RadialKeys/issues

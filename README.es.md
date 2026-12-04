@@ -4,7 +4,7 @@
 
 Un teclado en pantalla radial que se maneja solo con el ratón, como los teclados en «margarita» de las consolas. Escribe en la ventana que tenga el foco, juegos incluidos, y nunca le quita ese foco. Con un Logitech MX Master 4, cada tecla, botón y cambio de página se nota en el motor háptico del ratón.
 
-> Estado: prototipo (0.1). Funciona en local en Windows; todavía tiene asperezas.
+> Versión 1.0 para Windows 10/11. Las sugerencias y aportaciones son bienvenidas en [issues](https://github.com/Jorc0/RadialKeys/issues).
 
 ## Cómo se usa
 
@@ -55,6 +55,10 @@ Trae cinco temas (predeterminado, futurista, plano claro, plano oscuro y alto co
 | `tests/RadialKeys.Core.Tests` | Pruebas unitarias del núcleo. |
 
 La app y el plugin hablan por una tubería con nombre por sesión (`RadialKeys-<sesión>`), una línea UTF-8 por mensaje: el plugin manda `toggle`, `open`, `close` o `quit`; la app contesta con `haptic <evento>`.
+
+## Instalar
+
+Descarga `RadialKeys_<versión>.lplug4` de [Releases](https://github.com/Jorc0/RadialKeys/releases) y haz doble clic: lo instala Logi Plugin Service, y el plugin arranca el teclado. En Logi Options+, asigna a un botón del ratón la acción *Teclado radial* o el atajo. Necesita Logi Options+ con Logi Plugin Service 6.4 o posterior, y el [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (si falta, Windows ofrece instalarlo la primera vez).
 
 ## Compilar y ejecutar
 
@@ -120,6 +124,10 @@ Las vibraciones se cambian en `src/RadialKeysPlugin/package/events/extra/eventMa
 - La pantalla completa exclusiva tapa cualquier ventana superpuesta: usa ventana sin bordes.
 - Windows no deja a un proceso normal mandar teclas a uno elevado: si el juego va como administrador, RadialKeys también tiene que ir así.
 - Los sistemas antitrampas pueden tratar distinto la entrada inyectada; revisa las normas de cada juego.
+
+## Privacidad
+
+RadialKeys no recoge nada ni se conecta a la red. Mientras el teclado está abierto, lee el ratón para manejarlo y manda a la ventana activa las teclas que eliges; no se guarda nada. Lo único que escribe es un registro local de arranques, ajustes y errores (nunca el texto escrito) en la carpeta de ajustes.
 
 ## Licencia
 
