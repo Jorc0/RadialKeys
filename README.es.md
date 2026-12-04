@@ -58,7 +58,7 @@ La app y el plugin hablan por una tubería con nombre por sesión (`RadialKeys-<
 
 ## Instalar
 
-Descarga `RadialKeys_<versión>.lplug4` de [Releases](https://github.com/Jorc0/RadialKeys/releases) y haz doble clic: lo instala Logi Plugin Service, y el plugin arranca el teclado. En Logi Options+, asigna a un botón del ratón la acción *Teclado radial* o el atajo. Necesita Logi Options+ con Logi Plugin Service 6.4 o posterior, y el [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (si falta, Windows ofrece instalarlo la primera vez).
+Descarga `RadialKeys_<versión>.lplug4` de [Releases](https://github.com/Jorc0/RadialKeys/releases) y haz doble clic: lo instala Logi Plugin Service, y el plugin arranca el teclado. En Logi Options+, asigna a un botón del ratón la acción *Teclado radial* o el atajo. Necesita Logi Options+ con Logi Plugin Service 6.4 o posterior; nada más, el teclado lleva su propio .NET.
 
 ## Compilar y ejecutar
 
@@ -72,6 +72,8 @@ dotnet test RadialKeys.slnx
 La compilación Debug enlaza el plugin en Logi Plugin Service (`%LOCALAPPDATA%\Logi\LogiPluginService\Plugins\RadialKeysPlugin.link`) y le pide que lo recargue; el plugin arranca la app. Los plugins sin firmar solo se cargan con el modo desarrollador activado: `logiplugintool devmode set true` ([LogiPluginTool](https://logitech.github.io/actions-sdk-docs/csharp/plugin-development/introduction/)). `scripts/dev.ps1 -Test` cierra la app, recompila y pasa las pruebas de una vez.
 
 Sin software de Logitech, ejecuta directamente `bin/app/Debug/RadialKeys.exe`: funciona todo menos la vibración.
+
+`scripts/pack.ps1` genera el paquete Release en `artifacts/`: la app va autocontenida, así que no hace falta instalar .NET. Después, `scripts/sandbox-test.ps1` prueba esa compilación en un Windows limpio dentro de Windows Sandbox (sin .NET ni software de Logitech) y deja vistas previas, una captura y el registro en `artifacts/sandbox`.
 
 Línea de comandos: `RadialKeys.exe --toggle | --open | --close | --quit` pasa la orden a la instancia que ya está en marcha.
 

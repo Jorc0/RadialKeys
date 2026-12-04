@@ -37,7 +37,20 @@
       <AppFiles Include="$(AppOutput)**\*" Exclude="$(AppOutput)**\*.pdb" />
     </ItemGroup>
     <Copy SourceFiles="@(PackageFiles)" DestinationFolder="$(PluginRoot)%(RecursiveDir)" SkipUnchangedFiles="true" />
-    <Copy SourceFiles="@(AppFiles)" DestinationFolder="$(OutputPath)app\%(RecursiveDir)" SkipUnchangedFiles="true" />
+    <Copy Condition="'$(Configuration)' == 'Debug'" SourceFiles="@(AppFiles)" DestinationFolder="$(OutputPath)app\%(RecursiveDir)" SkipUnchangedFiles="true" />
+  </Target>
+
+  <!--
+    Release ships the app self-contained as one compressed executable, so users need no .NET runtime installed.
+    The Logi Plugin Service carries its own runtime but does not share it with other processes.
+  -->
+  <Target Name="PublishApp" AfterTargets="CopyPackage" Condition="'$(Configuration)' == 'Release'">
+    <PropertyGroup>
+      <AppPublishProperties>Configuration=Release;RuntimeIdentifier=win-x64;SelfContained=true;PublishSingleFile=true;EnableCompressionInSingleFile=true;IncludeNativeLibrariesForSelfExtract=true;DebugType=none;PublishDir=$(OutputPath)app\</AppPublishProperties>
+    </PropertyGroup>
+    <RemoveDir Directories="$(OutputPath)app" />
+    <MSBuild Projects="..\RadialKeys.App\RadialKeys.App.csproj" Targets="Restore" Properties="$(AppPublishProperties);MSBuildRestoreSessionId=$([System.Guid]::NewGuid())" />
+    <MSBuild Projects="..\RadialKeys.App\RadialKeys.App.csproj" Targets="Publish" Properties="$(AppPublishProperties)" />
   </Target>
 
   <Target Name="LinkPlugin" AfterTargets="CopyPackage" Condition="'$(Configuration)' == 'Debug'">

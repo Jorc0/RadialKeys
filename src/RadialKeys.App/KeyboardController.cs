@@ -89,7 +89,7 @@ internal sealed class KeyboardController : IDisposable
         hit = settings.Control == ControlMode.Stick ? new Hit(HitKind.Hub) : geometry.HitTest(pointer);
         Refresh();
         GetCursorPos(out var cursor);
-        window.ShowAt(cursor, settings.Anchor == Anchor.Center);
+        window.ShowAt(cursor, settings.Anchor == Anchor.Center, settings.Scale);
         capture.Start();
         hotkeys.Register(HotkeyIds.Escape, 0, VkEscape);
         IsOpen = true;

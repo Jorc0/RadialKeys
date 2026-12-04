@@ -31,6 +31,7 @@ internal static class Native
     public static readonly IntPtr HWND_TOPMOST = new(-1);
 
     public const uint MONITOR_DEFAULTTONEAREST = 2;
+    public const int MDT_EFFECTIVE_DPI = 0;
     public const uint MOD_NOREPEAT = 0x4000;
 
     public const uint INPUT_KEYBOARD = 1;
@@ -155,6 +156,9 @@ internal static class Native
 
     [DllImport("user32.dll")]
     public static extern bool UnregisterHotKey(IntPtr hWnd, int id);
+
+    [DllImport("shcore.dll")]
+    public static extern int GetDpiForMonitor(IntPtr monitor, int dpiType, out uint dpiX, out uint dpiY);
 
     [DllImport("user32.dll", SetLastError = true)]
     public static extern uint SendInput(uint count, INPUT[] inputs, int size);

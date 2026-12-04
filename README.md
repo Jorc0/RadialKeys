@@ -58,7 +58,7 @@ The app and the plugin talk over a per-session named pipe (`RadialKeys-<session>
 
 ## Install
 
-Download `RadialKeys_<version>.lplug4` from [Releases](https://github.com/Jorc0/RadialKeys/releases) and double-click it: Logi Plugin Service installs it, and the plugin starts the keyboard. Assign the *Radial keyboard* action or the hotkey to a mouse button in Logi Options+. Requires Logi Options+ with Logi Plugin Service 6.4 or later, and the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (Windows offers to install it the first time if it is missing).
+Download `RadialKeys_<version>.lplug4` from [Releases](https://github.com/Jorc0/RadialKeys/releases) and double-click it: Logi Plugin Service installs it, and the plugin starts the keyboard. Assign the *Radial keyboard* action or the hotkey to a mouse button in Logi Options+. Requires Logi Options+ with Logi Plugin Service 6.4 or later; nothing else, the keyboard brings its own .NET runtime.
 
 ## Build and run
 
@@ -72,6 +72,8 @@ dotnet test RadialKeys.slnx
 A Debug build links the plugin into Logi Plugin Service (`%LOCALAPPDATA%\Logi\LogiPluginService\Plugins\RadialKeysPlugin.link`) and asks it to reload; the plugin then starts the app. Unsigned plugins only load with developer mode on: `logiplugintool devmode set true` ([LogiPluginTool](https://logitech.github.io/actions-sdk-docs/csharp/plugin-development/introduction/)). `scripts/dev.ps1 -Test` stops the running app, rebuilds and tests in one go.
 
 Without Logi software, run `bin/app/Debug/RadialKeys.exe` directly; everything except haptics works.
+
+`scripts/pack.ps1` builds the Release package into `artifacts/`: the app inside is self-contained, so users need no .NET runtime. `scripts/sandbox-test.ps1` then runs that build on a clean Windows inside Windows Sandbox (no .NET, no Logi software) and collects previews, a screenshot and the log in `artifacts/sandbox`.
 
 Command line: `RadialKeys.exe --toggle | --open | --close | --quit` forwards the command to the running instance.
 

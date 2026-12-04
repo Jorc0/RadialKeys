@@ -1,9 +1,9 @@
 using System.Runtime.InteropServices;
-using RadialKeys.Core;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Threading;
+using RadialKeys.Core;
 using static RadialKeys.App.Native;
 
 namespace RadialKeys.App;
@@ -14,10 +14,12 @@ namespace RadialKeys.App;
 internal sealed class RadialWindow : Window
 {
     private readonly RingGeometry geometry;
+    private readonly RadialView view;
 
     public RadialWindow(RadialView view, RingGeometry geometry)
     {
         this.geometry = geometry;
+        this.view = view;
         WindowStyle = WindowStyle.None;
         AllowsTransparency = true;
         Background = Brushes.Transparent;
@@ -39,32 +41,29 @@ internal sealed class RadialWindow : Window
 
     private IntPtr Handle => new WindowInteropHelper(this).EnsureHandle();
 
-    public void ShowAt(POINT point, bool centerOfMonitor)
+    public void ShowAt(POINT point, bool centerOfMonitor, double requestedScale)
     {
+        var monitor = MonitorFromPoint(point, MONITOR_DEFAULTTONEAREST);
+        var info = new MONITORINFO { Size = Marshal.SizeOf<MONITORINFO>() };
+        GetMonitorInfo(monitor, ref info);
+        var dpi = GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, out var dpiX, out _) == 0 ? dpiX / 96.0 : 1.0;
+        var work = new PixelRect(info.Work.Left, info.Work.Top, info.Work.Right, info.Work.Bottom);
+        var placement = Placement.Compute(geometry, work, dpi, requestedScale, point.X, point.Y, centerOfMonitor);
+
+        if (view.Scale != placement.Scale)
+        {
+            view.Scale = placement.Scale;
+            view.InvalidateMeasure();
+        }
+
         if (!IsVisible)
             Show();
-        Place(point, centerOfMonitor);
+        Move(placement);
 
-        // WPF resizes the window after a DPI change between monitors; place it again once that settles.
-        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => Place(point, centerOfMonitor));
+        // Moving to a monitor with another DPI makes WPF resize the window and may shift it; settle it once that is done.
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => Move(placement));
     }
 
-    private void Place(POINT point, bool centerOfMonitor)
-    {
-        var info = new MONITORINFO { Size = Marshal.SizeOf<MONITORINFO>() };
-        GetMonitorInfo(MonitorFromPoint(point, MONITOR_DEFAULTTONEAREST), ref info);
-        var work = info.Work;
-
-        GetWindowRect(Handle, out var rect);
-        var width = rect.Right - rect.Left;
-        var height = rect.Bottom - rect.Top;
-        var cx = centerOfMonitor ? (work.Left + work.Right) / 2 : point.X;
-        var cy = centerOfMonitor ? (work.Top + work.Bottom) / 2 : point.Y;
-
-        // The transparent margin may hang off the screen; only the visible panel has to stay on it.
-        var margin = (int)(width * RingGeometry.Margin / geometry.Width);
-        var x = Math.Clamp(cx - (int)(width * geometry.Center.X / geometry.Width), work.Left - margin, Math.Max(work.Left - margin, work.Right - width + margin));
-        var y = Math.Clamp(cy - (int)(height * geometry.Center.Y / geometry.Height), work.Top - margin, Math.Max(work.Top - margin, work.Bottom - height + margin));
-        SetWindowPos(Handle, HWND_TOPMOST, x, y, 0, 0, SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
-    }
+    private void Move(WindowPlacement placement) =>
+        SetWindowPos(Handle, HWND_TOPMOST, placement.X, placement.Y, 0, 0, SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
 }
