@@ -49,6 +49,7 @@ internal sealed class RadialWindow : Window
         var dpi = GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, out var dpiX, out _) == 0 ? dpiX / 96.0 : 1.0;
         var work = new PixelRect(info.Work.Left, info.Work.Top, info.Work.Right, info.Work.Bottom);
         var placement = Placement.Compute(geometry, work, dpi, requestedScale, point.X, point.Y, centerOfMonitor);
+        FileLog.Info($"Open at {point.X},{point.Y}: monitor work {work.Left},{work.Top} {work.Width}x{work.Height} at {dpi:P0}, window {placement.X},{placement.Y} {placement.Width}x{placement.Height}, scale {placement.Scale:0.##}");
 
         if (view.Scale != placement.Scale)
         {
