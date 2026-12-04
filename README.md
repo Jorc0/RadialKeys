@@ -17,7 +17,7 @@ Press the hotkey (default `Ctrl+Alt+Shift+K`, ideally mapped to a mouse button i
 | Input | Does |
 |---|---|
 | Left click | presses what the pointer is on: a key, the center (next page) or a button |
-| Delete / Space / Enter / Close buttons | what they say |
+| Delete / Space / Enter / Close buttons | what they say; hold Delete to keep deleting |
 | Click outside the keyboard, right click or `Esc` | close |
 | Wheel | previous / next page |
 
@@ -25,7 +25,7 @@ Press the hotkey (default `Ctrl+Alt+Shift+K`, ideally mapped to a mouse button i
 
 | Input | Group selected | Center |
 |---|---|---|
-| Left / right click | left / right key | space / Backspace |
+| Left / right click | left / right key | space / Backspace (hold to keep deleting) |
 | Wheel up / down | top / bottom key | previous / next page |
 | `Esc` or the hotkey again | close | close |
 
@@ -33,7 +33,7 @@ In both modes:
 
 | Input | Does |
 |---|---|
-| Back / forward side buttons | Backspace / space |
+| Back / forward side buttons | Backspace (hold to keep deleting) / space |
 | Middle click | Enter (closes by default) |
 | Horizontal wheel | ← / → |
 

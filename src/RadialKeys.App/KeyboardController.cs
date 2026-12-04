@@ -1,4 +1,5 @@
 using System.Text;
+using System.Windows;
 using System.Windows.Threading;
 using RadialKeys.Core;
 using static RadialKeys.App.Native;
@@ -14,6 +15,7 @@ internal sealed class KeyboardController : IDisposable
 {
     private const int EchoLength = 64;
     private const uint VkEscape = 0x1B;
+    private const long EraseHapticSpacingMs = 80;
 
     private readonly RingGeometry geometry = new();
     private readonly RadialView view;
@@ -23,6 +25,7 @@ internal sealed class KeyboardController : IDisposable
     private readonly HotkeyListener hotkeys;
     private readonly Action<string> haptic;
     private readonly StringBuilder echo = new();
+    private readonly DispatcherTimer repeat;
     private AppSettings settings = new();
     private Layout? layout;
     private int page;
@@ -30,6 +33,8 @@ internal sealed class KeyboardController : IDisposable
     private Vec pointer;
     private Hit hit = Hit.None;
     private RadialSelector selector = new();
+    private MouseAction? held;
+    private long lastEraseHaptic;
 
     public KeyboardController(Dispatcher dispatcher, HotkeyListener hotkeys, Action<string> haptic)
     {
@@ -40,6 +45,9 @@ internal sealed class KeyboardController : IDisposable
         capture = new MouseCapture(dispatcher);
         capture.Moved += OnMoved;
         capture.Acted += OnAction;
+        capture.Released += OnReleased;
+        repeat = new DispatcherTimer(DispatcherPriority.Input, dispatcher);
+        repeat.Tick += OnRepeat;
     }
 
     public bool IsOpen { get; private set; }
@@ -94,6 +102,7 @@ internal sealed class KeyboardController : IDisposable
             return;
 
         IsOpen = false;
+        StopRepeat();
         hotkeys.Unregister(HotkeyIds.Escape);
         capture.Stop();
         window.Hide();
@@ -125,6 +134,8 @@ internal sealed class KeyboardController : IDisposable
         if (next != hit)
         {
             hit = next;
+            if (held is MouseAction.Left or MouseAction.Right)
+                StopRepeat();
             if (next.Kind != HitKind.None && !(settings.Control == ControlMode.Stick && next.Kind == HitKind.Hub))
                 haptic(HapticEvent.Hover);
         }
@@ -141,7 +152,7 @@ internal sealed class KeyboardController : IDisposable
 
         if (settings.Control == ControlMode.Stick && StickSlot(action) is { } slot)
         {
-            PressStick(slot);
+            PressStick(slot, action);
             return;
         }
 
@@ -163,7 +174,7 @@ internal sealed class KeyboardController : IDisposable
                 Emit(KeyToken.FromKey(NamedKey.Enter));
                 break;
             case MouseAction.Back:
-                Emit(KeyToken.FromKey(NamedKey.Backspace));
+                HoldBackspace(action);
                 break;
             case MouseAction.Forward:
                 Emit(KeyToken.FromText(" "));
@@ -187,10 +198,40 @@ internal sealed class KeyboardController : IDisposable
     };
 
     /// <summary>
+    /// Deletes once and keeps deleting while <paramref name="button"/> stays down, with the delay and rate of the
+    /// Windows keyboard repeat settings, so it behaves like holding the Backspace key.
+    /// </summary>
+    private void HoldBackspace(MouseAction button)
+    {
+        Emit(KeyToken.FromKey(NamedKey.Backspace));
+        held = button;
+        repeat.Interval = TimeSpan.FromMilliseconds((SystemParameters.KeyboardDelay + 1) * 250);
+        repeat.Start();
+    }
+
+    private void OnRepeat(object? sender, EventArgs e)
+    {
+        repeat.Interval = TimeSpan.FromMilliseconds(1000 / (2.5 + (SystemParameters.KeyboardSpeed * 27.5 / 31)));
+        Emit(KeyToken.FromKey(NamedKey.Backspace));
+    }
+
+    private void OnReleased(MouseAction button)
+    {
+        if (held == button)
+            StopRepeat();
+    }
+
+    private void StopRepeat()
+    {
+        repeat.Stop();
+        held = null;
+    }
+
+    /// <summary>
     /// In stick mode the button picks a key of the selected group; at the center it types a space, deletes or
     /// turns the page. Deleting lives here rather than only on a side button because mouse software often remaps those.
     /// </summary>
-    private void PressStick(Slot slot)
+    private void PressStick(Slot slot, MouseAction button)
     {
         if (selector.Sector != RadialSelector.Center)
         {
@@ -206,7 +247,7 @@ internal sealed class KeyboardController : IDisposable
                 Emit(KeyToken.FromText(" "));
                 break;
             case Slot.Right:
-                Emit(KeyToken.FromKey(NamedKey.Backspace));
+                HoldBackspace(button);
                 break;
             case Slot.Up:
                 ChangePage(-1);
@@ -233,13 +274,11 @@ internal sealed class KeyboardController : IDisposable
             case HitKind.Outside:
                 Close();
                 break;
+            case HitKind.Action when target.Action == RingAction.Backspace:
+                HoldBackspace(MouseAction.Left);
+                break;
             case HitKind.Action:
-                Emit(target.Action switch
-                {
-                    RingAction.Backspace => KeyToken.FromKey(NamedKey.Backspace),
-                    RingAction.Enter => KeyToken.FromKey(NamedKey.Enter),
-                    _ => KeyToken.FromText(" "),
-                });
+                Emit(target.Action == RingAction.Enter ? KeyToken.FromKey(NamedKey.Enter) : KeyToken.FromText(" "));
                 break;
         }
     }
@@ -262,7 +301,12 @@ internal sealed class KeyboardController : IDisposable
                 case NamedKey.Backspace:
                     if (echo.Length > 0)
                         echo.Remove(echo.Length - 1, 1);
-                    haptic(HapticEvent.Erase);
+                    if (Environment.TickCount64 - lastEraseHaptic >= EraseHapticSpacingMs)
+                    {
+                        lastEraseHaptic = Environment.TickCount64;
+                        haptic(HapticEvent.Erase);
+                    }
+
                     break;
                 case NamedKey.Enter:
                     echo.Clear();

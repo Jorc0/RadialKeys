@@ -17,7 +17,7 @@ Pulsa el atajo (por defecto `Ctrl+Alt+Shift+K`; lo ideal es asignarlo a un botó
 | Entrada | Qué hace |
 |---|---|
 | Clic izquierdo | pulsa lo que hay bajo el puntero: una tecla, el centro (página siguiente) o un botón |
-| Botones Borrar / Espacio / Intro / Cerrar | lo que dicen |
+| Botones Borrar / Espacio / Intro / Cerrar | lo que dicen; manteniendo Borrar sigue borrando |
 | Clic fuera del teclado, clic derecho o `Esc` | cerrar |
 | Rueda | página anterior / siguiente |
 
@@ -25,7 +25,7 @@ Pulsa el atajo (por defecto `Ctrl+Alt+Shift+K`; lo ideal es asignarlo a un botó
 
 | Entrada | Con un grupo elegido | En el centro |
 |---|---|---|
-| Clic izquierdo / derecho | tecla de la izquierda / derecha | espacio / borrar |
+| Clic izquierdo / derecho | tecla de la izquierda / derecha | espacio / borrar (manteniendo, sigue borrando) |
 | Rueda arriba / abajo | tecla de arriba / abajo | página anterior / siguiente |
 | `Esc` o el atajo otra vez | cerrar | cerrar |
 
@@ -33,7 +33,7 @@ En los dos modos:
 
 | Entrada | Qué hace |
 |---|---|
-| Botones laterales atrás / adelante | Retroceso / espacio |
+| Botones laterales atrás / adelante | Retroceso (manteniendo, sigue borrando) / espacio |
 | Clic central | Intro (cierra, por defecto) |
 | Rueda horizontal | ← / → |
 

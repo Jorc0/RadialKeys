@@ -43,6 +43,8 @@ internal sealed class MouseCapture : IDisposable
 
     public event Action<MouseAction>? Acted;
 
+    public event Action<MouseAction>? Released;
+
     public void Start()
     {
         wheel = 0;
@@ -94,6 +96,8 @@ internal sealed class MouseCapture : IDisposable
         {
             if (!swallowed.Remove(released))
                 return CallNextHookEx(hook, code, wParam, lParam);
+            if (active && ButtonAction(released) is { } button)
+                dispatcher.BeginInvoke(() => Released?.Invoke(button));
             if (!active && swallowed.Count == 0)
                 dispatcher.BeginInvoke(Unhook);
             return 1;
@@ -159,6 +163,16 @@ internal sealed class MouseCapture : IDisposable
         WM_RBUTTONUP => WM_RBUTTONDOWN,
         WM_MBUTTONUP => WM_MBUTTONDOWN,
         WM_XBUTTONUP => XButtonId(HighWord(mouseData)),
+        _ => null,
+    };
+
+    private static MouseAction? ButtonAction(int id) => id switch
+    {
+        WM_LBUTTONDOWN => MouseAction.Left,
+        WM_RBUTTONDOWN => MouseAction.Right,
+        WM_MBUTTONDOWN => MouseAction.Middle,
+        _ when id == XButtonId(1) => MouseAction.Back,
+        _ when id == XButtonId(2) => MouseAction.Forward,
         _ => null,
     };
 
