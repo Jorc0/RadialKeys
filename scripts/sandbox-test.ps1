@@ -21,45 +21,13 @@ if (-not (Test-Path $sandbox)) { throw "Windows Sandbox is not enabled." }
 Remove-Item $work -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory -Force "$work\app", "$work\out" | Out-Null
 Copy-Item "$app\*" "$work\app" -Recurse
+Copy-Item (Join-Path $PSScriptRoot 'smoke-test.ps1') $work
 
 $guest = 'C:\Users\WDAGUtilityAccount\Desktop\radialkeys'
 Set-Content "$work\run.ps1" -Encoding UTF8 -Value @'
-$ErrorActionPreference = 'Continue'
 $base = Split-Path $MyInvocation.MyCommand.Path
-$exe = Join-Path $base 'app\RadialKeys.exe'
-$out = Join-Path $base 'out'
-$env:RADIALKEYS_HOME = Join-Path $env:LOCALAPPDATA 'RadialKeys'
-$report = @()
-$report += "dotnet on PATH: $([bool](Get-Command dotnet -ErrorAction SilentlyContinue))"
-$report += "Program Files\dotnet exists: $(Test-Path "$env:ProgramFiles\dotnet")"
-foreach ($t in 'default', 'high-contrast') {
-    foreach ($lang in 'en', 'es') {
-        & $exe --preview $t (Join-Path $out "$t-$lang.png") $lang | Out-Null
-        $report += "preview $t $lang exit $LASTEXITCODE"
-    }
-}
-& $exe --preview default (Join-Path $out 'stick-en.png') en stick | Out-Null
-Start-Process $exe
-Start-Sleep 6
-$report += "running: $([bool](Get-Process RadialKeys -ErrorAction SilentlyContinue))"
-Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-[System.Windows.Forms.Cursor]::Position = New-Object System.Drawing.Point(400, 400)
-& $exe --open
-Start-Sleep 2
-$bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
-$bmp = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
-[System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bounds.Size)
-$bmp.Save((Join-Path $out 'open.png'))
-$report += "screen: $($bounds.Width)x$($bounds.Height)"
-& $exe --close
-Start-Sleep 1
-& $exe --quit
-Start-Sleep 2
-$report += "stopped: $(-not (Get-Process RadialKeys -ErrorAction SilentlyContinue))"
-Copy-Item (Join-Path $env:RADIALKEYS_HOME 'logs\radialkeys.log') $out -ErrorAction SilentlyContinue
-Copy-Item (Join-Path $env:RADIALKEYS_HOME 'settings.json') $out -ErrorAction SilentlyContinue
-$report | Set-Content (Join-Path $out 'report.txt')
-'done' | Set-Content (Join-Path $out 'done.txt')
+& (Join-Path $base 'smoke-test.ps1') -App (Join-Path $base 'app') -Out (Join-Path $base 'out')
+'done' | Set-Content (Join-Path $base 'out\done.txt')
 Stop-Computer -Force
 '@
 

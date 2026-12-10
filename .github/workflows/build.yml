@@ -15,3 +15,16 @@ jobs:
           global-json-file: global.json
       - run: dotnet build RadialKeys.slnx -c Release
       - run: dotnet test RadialKeys.slnx -c Release --no-build
+      - name: Smoke test with .NET removed from the machine
+        shell: powershell
+        run: |
+          dotnet build-server shutdown
+          Get-Process dotnet, MSBuild, VBCSCompiler -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep 2
+          Rename-Item "$env:ProgramFiles\dotnet" dotnet-hidden
+          ./scripts/smoke-test.ps1 -App bin/plugin/Release/bin/app -Out artifacts/smoke
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: smoke
+          path: artifacts/smoke
