@@ -49,16 +49,16 @@ internal sealed class MouseCapture : IDisposable
     {
         wheel = 0;
         tilt = 0;
-        active = true;
+
+        // Windows silently drops a hook that answered too slowly, so a handle kept from last time may be dead.
         if (hook != IntPtr.Zero)
-            return;
+            UnhookWindowsHookEx(hook);
 
         hook = SetWindowsHookEx(WH_MOUSE_LL, proc, GetModuleHandle(null), 0);
         if (hook == IntPtr.Zero)
-        {
-            active = false;
             throw new Win32Exception(Marshal.GetLastWin32Error());
-        }
+
+        active = true;
     }
 
     public void Stop()
@@ -104,7 +104,13 @@ internal sealed class MouseCapture : IDisposable
         }
 
         if (!active)
+        {
+            // A new press of a button whose release is still awaited means that release was lost (lock screen,
+            // UAC prompt); swallowing this one's instead would leave the button stuck down in the app underneath.
+            if (PressedButton(message, data.MouseData) is { } pressed && swallowed.Remove(pressed) && swallowed.Count == 0)
+                dispatcher.BeginInvoke(Unhook);
             return CallNextHookEx(hook, code, wParam, lParam);
+        }
 
         switch (message)
         {
@@ -116,34 +122,23 @@ internal sealed class MouseCapture : IDisposable
                 if (dx != 0 || dy != 0)
                     Moved?.Invoke(dx, dy);
                 break;
-            case WM_LBUTTONDOWN:
-                Press(WM_LBUTTONDOWN, MouseAction.Left);
-                break;
-            case WM_RBUTTONDOWN:
-                Press(WM_RBUTTONDOWN, MouseAction.Right);
-                break;
-            case WM_MBUTTONDOWN:
-                Press(WM_MBUTTONDOWN, MouseAction.Middle);
-                break;
-            case WM_XBUTTONDOWN:
-                var x = HighWord(data.MouseData);
-                Press(XButtonId(x), x == 1 ? MouseAction.Back : MouseAction.Forward);
-                break;
             case WM_MOUSEWHEEL:
                 Accumulate(ref wheel, (short)HighWord(data.MouseData), MouseAction.WheelUp, MouseAction.WheelDown);
                 break;
             case WM_MOUSEHWHEEL:
                 Accumulate(ref tilt, (short)HighWord(data.MouseData), MouseAction.TiltRight, MouseAction.TiltLeft);
                 break;
+            default:
+                if (PressedButton(message, data.MouseData) is { } id && ButtonAction(id) is { } action)
+                {
+                    swallowed.Add(id);
+                    Post(action);
+                }
+
+                break;
         }
 
         return 1;
-    }
-
-    private void Press(int id, MouseAction action)
-    {
-        swallowed.Add(id);
-        Post(action);
     }
 
     private void Accumulate(ref int total, int delta, MouseAction positive, MouseAction negative)
@@ -156,6 +151,13 @@ internal sealed class MouseCapture : IDisposable
     }
 
     private void Post(MouseAction action) => dispatcher.BeginInvoke(() => Acted?.Invoke(action));
+
+    private static int? PressedButton(int message, uint mouseData) => message switch
+    {
+        WM_LBUTTONDOWN or WM_RBUTTONDOWN or WM_MBUTTONDOWN => message,
+        WM_XBUTTONDOWN => XButtonId(HighWord(mouseData)),
+        _ => null,
+    };
 
     private static int? ReleasedButton(int message, uint mouseData) => message switch
     {

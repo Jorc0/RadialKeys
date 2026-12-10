@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Windows;
 using RadialKeys.Core;
 
@@ -5,6 +6,9 @@ namespace RadialKeys.App;
 
 internal static class Program
 {
+    private const int SendTimeoutMs = 5000;
+    private static readonly TimeSpan ExitTimeout = TimeSpan.FromSeconds(5);
+
     [STAThread]
     private static int Main(string[] args)
     {
@@ -20,7 +24,18 @@ internal static class Program
 
         using var instance = new Mutex(true, $"Local\\{Protocol.PipeName}", out var isFirst);
         if (!isFirst)
-            return command is null || Protocol.TrySend(command) && (command != Protocol.Quit || WaitForExit(instance)) ? 0 : 1;
+            return command is null || (Protocol.TrySend(command, SendTimeoutMs) && (command != Protocol.Quit || WaitForExit(instance))) ? 0 : 1;
+
+        // Nothing is running, so there is nothing to close or quit; starting just to stop again would flash the tray icon.
+        if (command is Protocol.Quit or Protocol.Close)
+            return 0;
+
+        AppDomain.CurrentDomain.UnhandledException += (_, e) => FileLog.Error("Fatal exception", e.ExceptionObject as Exception);
+        TaskScheduler.UnobservedTaskException += (_, e) =>
+        {
+            FileLog.Error("Unobserved task exception", e.Exception);
+            e.SetObserved();
+        };
 
         var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         using var host = new AppHost(app);
@@ -50,19 +65,13 @@ internal static class Program
     {
         try
         {
-            instance.WaitOne(TimeSpan.FromSeconds(5));
+            instance.WaitOne(ExitTimeout);
         }
         catch (AbandonedMutexException)
         {
         }
 
-        using var self = System.Diagnostics.Process.GetCurrentProcess();
-        foreach (var other in System.Diagnostics.Process.GetProcessesByName(self.ProcessName).Where(p => p.Id != self.Id))
-        {
-            using (other)
-                other.WaitForExit(TimeSpan.FromSeconds(5));
-        }
-
-        return true;
+        using var self = Process.GetCurrentProcess();
+        return SessionProcesses.WaitForExit(self.ProcessName, ExitTimeout);
     }
 }

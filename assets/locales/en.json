@@ -13,11 +13,11 @@
   "page.accents": "áéí",
   "action.backspace": "⌫ Delete",
   "action.space": "Space",
-  "action.enter": "⏎ Enter",
+  "action.enter": "↩ Enter",
   "action.close": "✕ Close",
   "stick.backspace": "⌫ R. click",
   "stick.space": "Space: Forward",
-  "stick.enter": "⏎ Wheel",
+  "stick.enter": "↩ M. click",
   "stick.close": "✕ Esc",
   "hint.main": "Point at a key and click · wheel: page · Esc: close",
   "hint.outside": "Click to close",
@@ -33,5 +33,6 @@
   "error.hotkey": "Could not register the hotkey {0}. Another program may be using it.",
   "error.layout": "Could not load layout \"{0}\": {1}",
   "error.theme": "Could not load theme \"{0}\": {1}",
-  "error.settings": "Could not read the settings file: {0}"
+  "error.settings": "Could not read the settings file: {0}",
+  "notice.elevated": "The window in front runs as administrator, so RadialKeys cannot type into it."
 }

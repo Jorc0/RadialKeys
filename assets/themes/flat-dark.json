@@ -4,7 +4,7 @@
   "fontFamily": "Segoe UI",
   "fontWeight": "Normal",
   "borderWidth": 0,
-  "hoverBorderWidth": 0,
+  "hoverBorderWidth": 2,
   "cornerRadius": 8,
   "colors": {
     "panel": "#FF202020",
@@ -25,8 +25,8 @@
     "button": "#FF2D2D2D",
     "buttonHover": "#FF3A3A3A",
     "buttonText": "#FFF2F2F2",
-    "close": "#FFFF5C5C",
-    "pointer": "#FFFF9F1C",
+    "close": "#FFFF8080",
+    "pointer": "#FFFFFFFF",
     "pointerBorder": "#FF202020"
   }
 }

@@ -29,7 +29,7 @@
     "button": "#FF000000",
     "buttonHover": "#FF1A1A1A",
     "buttonText": "#FFFFFFFF",
-    "close": "#FFFF4D4D",
+    "close": "#FFFF8C8C",
     "pointer": "#FF00FFFF",
     "pointerBorder": "#FF000000"
   }

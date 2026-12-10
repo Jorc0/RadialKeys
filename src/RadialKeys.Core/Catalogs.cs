@@ -40,16 +40,22 @@ public sealed class FileCatalog(IReadOnlyList<string> directories, string extens
 {
     public IReadOnlyList<string> Directories { get; } = directories;
 
-    public string? Find(string id)
+    /// <summary>Ids are file names: anything that could leave the catalog's directories is not one.</summary>
+    public static bool IsId(string id) => id.Length > 0 && id.AsSpan().IndexOfAny(Path.GetInvalidFileNameChars()) < 0;
+
+    public string? Find(string id) => FindAll(id).FirstOrDefault();
+
+    public IEnumerable<string> FindAll(string id)
     {
+        if (!IsId(id))
+            yield break;
+
         foreach (var directory in Directories)
         {
             var path = Path.Combine(directory, id + extension);
             if (File.Exists(path))
-                return path;
+                yield return path;
         }
-
-        return null;
     }
 
     public IReadOnlyList<string> Ids() => Directories
@@ -65,35 +71,51 @@ public sealed class FileCatalog(IReadOnlyList<string> directories, string extens
 public sealed class LayoutCatalog(FileCatalog files)
 {
     public IReadOnlyList<(string Id, string Name)> List() => files.Ids()
-        .Select(id => (id, LayoutParser.ReadName(File.ReadAllText(files.Find(id)!))))
-        .Where(entry => entry.Item2 is not null)
-        .Select(entry => (entry.id, entry.Item2!))
+        .Select(id => (id, Name: ReadName(files.Find(id)!)))
+        .Where(entry => entry.Name is not null)
+        .Select(entry => (entry.id, entry.Name!))
         .ToArray();
 
     public Layout Load(string id)
     {
         var path = files.Find(id) ?? throw new LayoutException($"Layout \"{id}\" not found.");
-        return LayoutParser.Parse(File.ReadAllText(path));
+        return LayoutParser.Parse(File.ReadAllText(path)) with { Id = id };
     }
 
+    /// <summary>
+    /// A broken file in the user's folder must not hide a working one of the same id next to the app,
+    /// so every copy is tried before moving on to the next language.
+    /// </summary>
     public Layout Resolve(string? requested, CultureInfo ui, Action<string, Exception>? onError = null)
     {
         foreach (var candidate in CultureFallback.Candidates(requested, ui))
         {
-            if (files.Find(candidate) is null)
-                continue;
-
-            try
+            foreach (var path in files.FindAll(candidate))
             {
-                return Load(candidate);
-            }
-            catch (LayoutException ex)
-            {
-                onError?.Invoke(candidate, ex);
+                try
+                {
+                    return LayoutParser.Parse(File.ReadAllText(path)) with { Id = candidate };
+                }
+                catch (Exception ex) when (ex is LayoutException or IOException or UnauthorizedAccessException)
+                {
+                    onError?.Invoke(candidate, ex);
+                }
             }
         }
 
         throw new LayoutException("No usable layout found.");
+    }
+
+    private static string? ReadName(string path)
+    {
+        try
+        {
+            return LayoutParser.ReadName(File.ReadAllText(path));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
     }
 }
 
@@ -124,7 +146,7 @@ public sealed class Localizer
         var candidates = CultureFallback.Candidates(requested, ui);
         var language = CultureFallback.Default;
 
-        foreach (var candidate in candidates.Reverse())
+        foreach (var candidate in candidates.Reverse().Where(FileCatalog.IsId))
         {
             foreach (var directory in files.Directories.Reverse())
             {
@@ -137,7 +159,7 @@ public sealed class Localizer
                 {
                     table = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(path));
                 }
-                catch (JsonException)
+                catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
                 {
                     continue;
                 }

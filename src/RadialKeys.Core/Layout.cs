@@ -45,7 +45,7 @@ public static class LayoutParser
         var pages = new List<LayoutPage>();
         foreach (var page in dto.Pages)
         {
-            if (string.IsNullOrWhiteSpace(page.Id))
+            if (page is null || string.IsNullOrWhiteSpace(page.Id))
                 throw new LayoutException("Every page needs an \"id\".");
             var id = page.Id;
             if (pages.Any(p => p.Id == id))

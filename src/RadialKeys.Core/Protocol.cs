@@ -46,6 +46,46 @@ public static class Protocol
     }
 }
 
+/// <summary>Other processes of the current Windows session; another user's session runs its own copy.</summary>
+public static class SessionProcesses
+{
+    public static bool IsRunning(string name) => !Others(name, static _ => false);
+
+    public static bool WaitForExit(string name, TimeSpan timeout)
+    {
+        var clock = Stopwatch.StartNew();
+        return Others(name, other =>
+        {
+            try
+            {
+                var left = timeout - clock.Elapsed;
+                return other.WaitForExit(left > TimeSpan.Zero ? left : TimeSpan.Zero);
+            }
+            catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
+            {
+                return false;
+            }
+        });
+    }
+
+    /// <summary>True when <paramref name="gone"/> holds for every other process with that name in this session.</summary>
+    private static bool Others(string name, Func<Process, bool> gone)
+    {
+        using var self = Process.GetCurrentProcess();
+        var all = true;
+        foreach (var other in Process.GetProcessesByName(name))
+        {
+            using (other)
+            {
+                if (other.Id != self.Id && other.SessionId == self.SessionId)
+                    all &= gone(other);
+            }
+        }
+
+        return all;
+    }
+}
+
 public static class HapticEvent
 {
     public const string Open = "rk_open";
@@ -65,8 +105,15 @@ public static class FileLog
 
     public static void Init(string file)
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-        path = file;
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            path = file;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            path = null;
+        }
     }
 
     public static void Info(string message) => Write("INFO", message);
@@ -87,7 +134,7 @@ public static class FileLog
                     File.Move(path, path + ".1", overwrite: true);
                 File.AppendAllText(path, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff} {level} {message}{Environment.NewLine}");
             }
-            catch (IOException)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
             }
         }

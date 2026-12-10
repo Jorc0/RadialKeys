@@ -68,8 +68,12 @@ internal sealed class HotkeyListener : IDisposable
 
     private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
+        // Only a hotkey message carries an id; the wParam of any other one may not even fit in an int.
+        if (msg != WM_HOTKEY)
+            return IntPtr.Zero;
+
         var id = wParam.ToInt32();
-        if (msg == WM_HOTKEY && registered.Contains(id))
+        if (registered.Contains(id))
         {
             handled = true;
             Pressed?.Invoke(id);

@@ -18,6 +18,9 @@ if ($LASTEXITCODE) { exit $LASTEXITCODE }
 if ($LASTEXITCODE) { exit $LASTEXITCODE }
 
 $version = ([xml](Get-Content (Join-Path $root 'Directory.Build.props'))).Project.PropertyGroup.Version
+$metadata = Join-Path $root 'bin\plugin\Release\metadata\LoupedeckPackage.yaml'
+$packaged = Select-String -Path $metadata -Pattern '^version:\s*(\S+)' | ForEach-Object { $_.Matches[0].Groups[1].Value }
+if ($packaged -ne $version) { throw "Version mismatch: Directory.Build.props says $version, $metadata says $packaged." }
 $parts = $version.Split('.')
 $suffix = if ($parts[2] -ne '0') { "$($parts[0])_$($parts[1])_$($parts[2])" } else { "$($parts[0])_$($parts[1])" }
 $output = Join-Path $root "artifacts\RadialKeys_$suffix.lplug4"

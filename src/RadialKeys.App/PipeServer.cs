@@ -7,6 +7,8 @@ namespace RadialKeys.App;
 
 internal sealed class PipeServer(string name, Action<string> onCommand) : IDisposable
 {
+    private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(2);
+
     private readonly CancellationTokenSource cts = new();
     private readonly Lock gate = new();
     private readonly List<Channel<string>> clients = [];
@@ -30,35 +32,49 @@ internal sealed class PipeServer(string name, Action<string> onCommand) : IDispo
 
     private async Task AcceptLoopAsync()
     {
-        while (!cts.IsCancellationRequested)
+        var token = cts.Token;
+        while (!token.IsCancellationRequested)
         {
-            var server = new NamedPipeServerStream(
-                name,
-                PipeDirection.InOut,
-                NamedPipeServerStream.MaxAllowedServerInstances,
-                PipeTransmissionMode.Byte,
-                PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+            NamedPipeServerStream? server = null;
             try
             {
-                await server.WaitForConnectionAsync(cts.Token);
+                server = new NamedPipeServerStream(
+                    name,
+                    PipeDirection.InOut,
+                    NamedPipeServerStream.MaxAllowedServerInstances,
+                    PipeTransmissionMode.Byte,
+                    PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+                await server.WaitForConnectionAsync(token);
             }
             catch (OperationCanceledException)
             {
-                await server.DisposeAsync();
+                if (server is not null)
+                    await server.DisposeAsync();
                 return;
             }
-            catch (IOException ex)
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
+                // Without a pause, a pipe that cannot be created would spin here and fill the log.
                 FileLog.Error("Pipe connection failed", ex);
-                await server.DisposeAsync();
+                if (server is not null)
+                    await server.DisposeAsync();
+                try
+                {
+                    await Task.Delay(RetryDelay, token);
+                }
+                catch (OperationCanceledException)
+                {
+                    return;
+                }
+
                 continue;
             }
 
-            _ = Task.Run(() => ServeAsync(server));
+            _ = Task.Run(() => ServeAsync(server, token));
         }
     }
 
-    private async Task ServeAsync(NamedPipeServerStream pipe)
+    private async Task ServeAsync(NamedPipeServerStream pipe, CancellationToken token)
     {
         var outbox = Channel.CreateUnbounded<string>(new UnboundedChannelOptions { SingleReader = true });
         lock (gate)
@@ -68,7 +84,7 @@ internal sealed class PipeServer(string name, Action<string> onCommand) : IDispo
         try
         {
             using var reader = new StreamReader(pipe, Protocol.Encoding, false, 1024, leaveOpen: true);
-            while (await reader.ReadLineAsync(cts.Token) is { } line)
+            while (await reader.ReadLineAsync(token) is { } line)
                 onCommand(line.Trim());
         }
         catch (Exception ex) when (ex is IOException or OperationCanceledException or ObjectDisposedException)

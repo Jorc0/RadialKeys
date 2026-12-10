@@ -107,7 +107,7 @@ public sealed class ThemeColors
 
     public string ButtonText { get; set; } = "#FFE6EDF3";
 
-    public string Close { get; set; } = "#FFF85149";
+    public string Close { get; set; } = "#FFFF8182";
 
     public string Pointer { get; set; } = "#FFFFFFFF";
 
@@ -125,6 +125,9 @@ public sealed class ThemeException(string message, Exception? inner = null) : Ex
 
 public static class ThemeParser
 {
+    private const double MaxFontSize = 200;
+    private const double MaxLength = 100;
+
     private static readonly JsonSerializerOptions Options = new(JsonSerializerDefaults.Web)
     {
         ReadCommentHandling = JsonCommentHandling.Skip,
@@ -146,6 +149,16 @@ public static class ThemeParser
 
         if (theme is null || string.IsNullOrWhiteSpace(theme.Id))
             throw new ThemeException("Missing \"id\".");
+        if (theme.Colors is null)
+            throw new ThemeException("\"colors\" must be an object.");
+        if (string.IsNullOrWhiteSpace(theme.Name))
+            theme.Name = theme.Id;
+
+        // WPF would read "location#family" as a font file to fetch, also from a network share.
+        if (string.IsNullOrWhiteSpace(theme.FontFamily) || theme.FontFamily.AsSpan().IndexOfAny("#\\/:") >= 0)
+            throw new ThemeException("\"fontFamily\" must name installed fonts, separated by commas.");
+        if (string.IsNullOrWhiteSpace(theme.FontWeight))
+            throw new ThemeException("Missing \"fontWeight\".");
 
         foreach (var (name, value) in theme.AllColors())
         {
@@ -153,29 +166,34 @@ public static class ThemeParser
                 throw new ThemeException($"\"{name}\" is not a color (\"#RRGGBB\" or \"#AARRGGBB\"): \"{value}\".");
         }
 
-        if (theme.FontSize <= 0 || theme.HoverFontSize <= 0 || theme.PointerRadius <= 0)
-            throw new ThemeException("Sizes must be positive.");
+        Check("fontSize", theme.FontSize, 1, MaxFontSize);
+        Check("hoverFontSize", theme.HoverFontSize, 1, MaxFontSize);
+        Check("pointerRadius", theme.PointerRadius, 1, MaxLength);
+        Check("borderWidth", theme.BorderWidth, 0, MaxLength);
+        Check("hoverBorderWidth", theme.HoverBorderWidth, 0, MaxLength);
+        Check("cornerRadius", theme.CornerRadius, 0, MaxLength);
+        if (theme.Glow is not null)
+            Check("glow.radius", theme.Glow.Radius, 0, MaxLength);
 
         return theme;
     }
+
+    private static void Check(string name, double value, double min, double max)
+    {
+        if (!(value >= min && value <= max))
+            throw new ThemeException($"\"{name}\" must be between {min} and {max}.");
+    }
 }
 
+/// <summary>
+/// A theme is known by its file name, whatever "id" its JSON carries: that is what the settings and the menu refer to.
+/// </summary>
 public sealed class ThemeCatalog(FileCatalog files)
 {
     public IReadOnlyList<(string Id, string Name)> List() => files.Ids()
-        .Select(id =>
-        {
-            try
-            {
-                return (id, Name: ThemeParser.Parse(File.ReadAllText(files.Find(id)!)).Name);
-            }
-            catch (ThemeException)
-            {
-                return (id, Name: (string?)null);
-            }
-        })
-        .Where(entry => entry.Name is not null)
-        .Select(entry => (entry.id, entry.Name!))
+        .Select(id => (id, Theme: files.FindAll(id).Select(path => TryLoad(id, path, null)).FirstOrDefault(theme => theme is not null)))
+        .Where(entry => entry.Theme is not null)
+        .Select(entry => (entry.id, entry.Theme!.Name))
         .ToArray();
 
     /// <summary>Falls back to the "default" file and finally to the built-in defaults, so the keyboard always opens.</summary>
@@ -183,20 +201,32 @@ public sealed class ThemeCatalog(FileCatalog files)
     {
         foreach (var id in new[] { requested, Theme.DefaultId }.OfType<string>().Distinct())
         {
-            var path = files.Find(id);
-            if (path is null)
-                continue;
+            var paths = files.FindAll(id).ToArray();
+            if (paths.Length == 0 && id != Theme.DefaultId)
+                onError?.Invoke(id, new ThemeException("File not found."));
 
-            try
+            foreach (var path in paths)
             {
-                return ThemeParser.Parse(File.ReadAllText(path));
-            }
-            catch (ThemeException ex)
-            {
-                onError?.Invoke(id, ex);
+                if (TryLoad(id, path, onError) is { } theme)
+                    return theme;
             }
         }
 
         return new Theme();
+    }
+
+    private static Theme? TryLoad(string id, string path, Action<string, Exception>? onError)
+    {
+        try
+        {
+            var theme = ThemeParser.Parse(File.ReadAllText(path));
+            theme.Id = id;
+            return theme;
+        }
+        catch (Exception ex) when (ex is ThemeException or IOException or UnauthorizedAccessException)
+        {
+            onError?.Invoke(id, ex);
+            return null;
+        }
     }
 }

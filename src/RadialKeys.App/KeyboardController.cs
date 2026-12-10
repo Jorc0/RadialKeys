@@ -24,6 +24,7 @@ internal sealed class KeyboardController : IDisposable
     private readonly KeySender sender = new();
     private readonly HotkeyListener hotkeys;
     private readonly Action<string> haptic;
+    private readonly Action<string> notify;
     private readonly StringBuilder echo = new();
     private readonly DispatcherTimer repeat;
     private AppSettings settings = new();
@@ -36,10 +37,11 @@ internal sealed class KeyboardController : IDisposable
     private MouseAction? held;
     private long lastEraseHaptic;
 
-    public KeyboardController(Dispatcher dispatcher, HotkeyListener hotkeys, Action<string> haptic)
+    public KeyboardController(Dispatcher dispatcher, HotkeyListener hotkeys, Action<string> haptic, Action<string> notify)
     {
         this.hotkeys = hotkeys;
         this.haptic = haptic;
+        this.notify = notify;
         view = new RadialView(geometry);
         window = new RadialWindow(view, geometry);
         capture = new MouseCapture(dispatcher);
@@ -83,14 +85,31 @@ internal sealed class KeyboardController : IDisposable
         if (IsOpen || layout is null)
             return;
 
+        if (Elevation.ForegroundIsOutOfReach())
+        {
+            notify(localizer!["notice.elevated"]);
+            return;
+        }
+
         page = 0;
         selector.Reset();
         pointer = geometry.Center;
         hit = settings.Control == ControlMode.Stick ? new Hit(HitKind.Hub) : geometry.HitTest(pointer);
         Refresh();
         GetCursorPos(out var cursor);
-        window.ShowAt(cursor, settings.Anchor == Anchor.Center, settings.Scale);
-        capture.Start();
+        try
+        {
+            window.ShowAt(cursor, settings.Anchor == Anchor.Center, settings.Scale);
+            capture.Start();
+        }
+        catch
+        {
+            // Half open is the worst state: a window on top that the mouse cannot reach.
+            capture.Stop();
+            window.Hide();
+            throw;
+        }
+
         hotkeys.Register(HotkeyIds.Escape, 0, VkEscape);
         IsOpen = true;
         haptic(HapticEvent.Open);
@@ -103,6 +122,7 @@ internal sealed class KeyboardController : IDisposable
 
         IsOpen = false;
         StopRepeat();
+        echo.Clear();
         hotkeys.Unregister(HotkeyIds.Escape);
         capture.Stop();
         window.Hide();
@@ -122,7 +142,7 @@ internal sealed class KeyboardController : IDisposable
         if (settings.Control == ControlMode.Stick)
         {
             selector.Move(dx, dy);
-            pointer = geometry.Center + (new Vec(selector.X, selector.Y) * RingGeometry.PetalDistance);
+            pointer = geometry.Center + (new Vec(selector.X, selector.Y) * RingGeometry.StickDotReach);
             next = selector.Sector == RadialSelector.Center ? new Hit(HitKind.Hub) : new Hit(HitKind.Key, selector.Sector);
         }
         else
@@ -130,6 +150,9 @@ internal sealed class KeyboardController : IDisposable
             pointer = geometry.Clamp(pointer + (new Vec(dx, dy) * (settings.PointerSpeed / view.PixelScale)));
             next = geometry.HitTest(pointer);
         }
+
+        if (next == hit && pointer == view.Pointer)
+            return;
 
         if (next != hit)
         {
@@ -295,7 +318,18 @@ internal sealed class KeyboardController : IDisposable
         }
         else if (token.Key is { } key)
         {
-            sender.SendKey(key);
+            if (key == NamedKey.Escape)
+            {
+                // Our own Esc hotkey would swallow the key and close the keyboard instead of typing it.
+                hotkeys.Unregister(HotkeyIds.Escape);
+                sender.SendKey(key);
+                hotkeys.Register(HotkeyIds.Escape, 0, VkEscape);
+            }
+            else
+            {
+                sender.SendKey(key);
+            }
+
             switch (key)
             {
                 case NamedKey.Backspace:

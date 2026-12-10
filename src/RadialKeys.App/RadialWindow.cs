@@ -61,10 +61,15 @@ internal sealed class RadialWindow : Window
             Show();
         Move(placement);
 
-        // Moving to a monitor with another DPI makes WPF resize the window and may shift it; settle it once that is done.
-        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => Move(placement));
+        // Moving to a monitor with another DPI makes WPF resize the window and may shift it; settle it once that is
+        // done, unless the keyboard was closed in the meantime.
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
+        {
+            if (IsVisible)
+                Move(placement);
+        });
     }
 
     private void Move(WindowPlacement placement) =>
-        SetWindowPos(Handle, HWND_TOPMOST, placement.X, placement.Y, 0, 0, SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
+        SetWindowPos(Handle, HWND_TOPMOST, placement.X, placement.Y, 0, 0, SWP_NOSIZE | SWP_NOACTIVATE);
 }

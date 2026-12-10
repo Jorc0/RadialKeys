@@ -9,6 +9,8 @@ namespace RadialKeys.App;
 
 internal sealed class AppHost(Application app) : IDisposable
 {
+    private const int MaxLoggedCommand = 40;
+
     private readonly string home = AppPaths.ResolveHome();
     private readonly string root = AppContext.BaseDirectory;
     private PipeServer? pipe;
@@ -16,6 +18,7 @@ internal sealed class AppHost(Application app) : IDisposable
     private HotkeyListener? hotkey;
     private TrayIcon? tray;
     private AppSettings settings = new();
+    private bool settingsUnreadable;
 
     public void Start(string? command)
     {
@@ -24,7 +27,7 @@ internal sealed class AppHost(Application app) : IDisposable
 
         pipe = new PipeServer(Protocol.PipeName, line => app.Dispatcher.BeginInvoke(() => Execute(line)));
         hotkey = new HotkeyListener();
-        keyboard = new KeyboardController(app.Dispatcher, hotkey, name => pipe.Broadcast(Protocol.HapticPrefix + name));
+        keyboard = new KeyboardController(app.Dispatcher, hotkey, name => pipe.Broadcast(Protocol.HapticPrefix + name), Notice);
         hotkey.Pressed += id =>
         {
             if (id == HotkeyIds.Toggle)
@@ -73,7 +76,7 @@ internal sealed class AppHost(Application app) : IDisposable
                 Quit();
                 break;
             default:
-                FileLog.Info($"Ignored command \"{command}\"");
+                FileLog.Info($"Ignored command \"{(command.Length > MaxLoggedCommand ? command[..MaxLoggedCommand] + "…" : command)}\"");
                 break;
         }
     }
@@ -89,7 +92,19 @@ internal sealed class AppHost(Application app) : IDisposable
     private void ChangeSetting(Action<AppSettings> change)
     {
         change(settings);
-        SettingsStore.Save(AppPaths.Settings(home), settings);
+        var path = AppPaths.Settings(home);
+        try
+        {
+            // The file could not be read, so what is about to replace it are the defaults: keep the user's copy.
+            if (settingsUnreadable)
+                File.Copy(path, path + ".bak", overwrite: true);
+            SettingsStore.Save(path, settings);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            FileLog.Error("Could not save the settings", ex);
+        }
+
         Reload();
     }
 
@@ -105,6 +120,8 @@ internal sealed class AppHost(Application app) : IDisposable
             settings = new AppSettings();
             settingsError = ex.Message;
         }
+
+        settingsUnreadable = settingsError is not null;
 
         var ui = CultureInfo.CurrentUICulture;
         var localizer = Localizer.Load(new FileCatalog([AppPaths.Locales(home), AppPaths.Locales(root)]), settings.Language, ui);
@@ -140,6 +157,13 @@ internal sealed class AppHost(Application app) : IDisposable
     private void Warn(string message)
     {
         FileLog.Error(message);
+        tray?.Notify(message, warning: true);
+    }
+
+    /// <summary>Something the user should know that is not a fault of the app, so it stays out of the error log.</summary>
+    private void Notice(string message)
+    {
+        FileLog.Info(message);
         tray?.Notify(message, warning: true);
     }
 }

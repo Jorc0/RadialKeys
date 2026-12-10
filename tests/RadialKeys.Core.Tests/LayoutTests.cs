@@ -48,6 +48,8 @@ public class LayoutTests
     [InlineData("""{ "id": "t", "pages": [ { "id": "p", "petals": [ ["a","b","c","d","e"], [], [], [], [], [], [], [] ] } ] }""")]
     [InlineData("""{ "id": "t", "pages": [ { "id": "u", "from": "p", "transform": "upper" } ] }""")]
     [InlineData("""{ "id": "t", "pages": [] }""")]
+    [InlineData("""{ "id": "t", "pages": [ null ] }""")]
+    [InlineData("""{ "id": "t", "pages": [ { "id": "p", "petals": [ ["\u0007"], [], [], [], [], [], [], [] ] } ] }""")]
     [InlineData("""not json""")]
     public void Invalid_layouts_are_rejected(string json) => Assert.Throws<LayoutException>(() => LayoutParser.Parse(json));
 
@@ -65,5 +67,42 @@ public class LayoutTests
         Assert.Equal("es", catalog.Resolve("auto", CultureInfo.GetCultureInfo("es-MX")).Id);
         Assert.Equal("en", catalog.Resolve("auto", CultureInfo.GetCultureInfo("fi-FI")).Id);
         Assert.Equal("en", catalog.Resolve("en", CultureInfo.GetCultureInfo("es-ES")).Id);
+    }
+
+    [Fact]
+    public void Broken_user_copy_of_a_bundled_layout_falls_back_to_the_bundled_one()
+    {
+        var directory = Directory.CreateTempSubdirectory("radialkeys-").FullName;
+        try
+        {
+            File.WriteAllText(Path.Combine(directory, "es.json"), "{ broken");
+            var catalog = new LayoutCatalog(new FileCatalog([directory, AppPaths.Layouts(Assets)]));
+            string? failed = null;
+            Assert.Equal("es", catalog.Resolve("es", CultureInfo.InvariantCulture, (id, _) => failed = id).Id);
+            Assert.Equal("es", failed);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void An_id_cannot_reach_outside_the_catalog_folders()
+    {
+        var root = Directory.CreateTempSubdirectory("radialkeys-").FullName;
+        try
+        {
+            var inside = Directory.CreateDirectory(Path.Combine(root, "layouts")).FullName;
+            File.Copy(Path.Combine(AppPaths.Layouts(Assets), "en.json"), Path.Combine(root, "secret.json"));
+            var files = new FileCatalog([inside]);
+            Assert.Null(files.Find("..\\secret"));
+            Assert.Null(files.Find("../secret"));
+            Assert.Null(files.Find(Path.Combine(root, "secret")));
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
     }
 }

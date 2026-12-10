@@ -61,6 +61,9 @@ public readonly record struct KeyToken
                 : throw new FormatException($"Unknown key \"{raw}\".");
         }
 
+        if (raw.Any(char.IsControl))
+            throw new FormatException("Control characters are not allowed; use a named key such as {Enter} or {Tab}.");
+
         return FromText(raw);
     }
 

@@ -31,4 +31,14 @@
     <None Include="..\..\assets\locales\*.json" Link="locales\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
+  <!-- The self-contained executable carries the .NET runtime, so the runtime's licence and third-party notices ship next to it. -->
+  <Target Name="CopyRuntimeNotices" AfterTargets="Publish" DependsOnTargets="ResolveRuntimePackAssets" Condition="'$(SelfContained)' == 'true'">
+    <ItemGroup>
+      <ShippedRuntimePackId Include="@(RuntimePackAsset->'%(NuGetPackageId)'->Distinct())" />
+      <ShippedRuntimePack Include="@(ResolvedRuntimePack)" Condition="'%(Identity)' != '' and '@(ShippedRuntimePackId)' != ''" />
+      <RuntimeNotice Include="%(ShippedRuntimePack.PackageDirectory)\LICENSE*;%(ShippedRuntimePack.PackageDirectory)\THIRD-PARTY-NOTICES*" Pack="%(ShippedRuntimePack.FrameworkName)" />
+    </ItemGroup>
+    <Copy SourceFiles="@(RuntimeNotice)" DestinationFiles="@(RuntimeNotice->'$(PublishDir)%(Pack)-%(Filename).txt')" SkipUnchangedFiles="true" />
+  </Target>
+
 </Project>

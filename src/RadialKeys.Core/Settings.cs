@@ -83,10 +83,13 @@ public static class SettingsStore
         return (JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(path), Options) ?? new AppSettings()).Normalize();
     }
 
+    /// <summary>Written to a sibling file and swapped in, so a crash mid-write cannot leave half a file.</summary>
     public static void Save(string path, AppSettings settings)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        File.WriteAllText(path, JsonSerializer.Serialize(settings, Options));
+        var temporary = path + ".tmp";
+        File.WriteAllText(temporary, JsonSerializer.Serialize(settings, Options));
+        File.Move(temporary, path, overwrite: true);
     }
 }
 

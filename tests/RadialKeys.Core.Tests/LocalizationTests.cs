@@ -10,12 +10,28 @@ public sealed class LocalizationTests : IDisposable
     private FileCatalog Locales() => new([overrides, AppPaths.Locales(AppContext.BaseDirectory)]);
 
     [Fact]
-    public void Every_locale_has_every_english_key()
+    public void Every_locale_has_exactly_the_english_keys()
     {
         var directory = AppPaths.Locales(AppContext.BaseDirectory);
         var english = Read(Path.Combine(directory, "en.json"));
         foreach (var file in Directory.EnumerateFiles(directory, "*.json"))
+        {
             Assert.Empty(english.Keys.Except(Read(file).Keys));
+            Assert.Empty(Read(file).Keys.Except(english.Keys));
+        }
+    }
+
+    [Fact]
+    public void Every_bundled_page_and_theme_has_a_translated_name()
+    {
+        var english = Read(Path.Combine(AppPaths.Locales(AppContext.BaseDirectory), "en.json"));
+        var layouts = new LayoutCatalog(new FileCatalog([AppPaths.Layouts(AppContext.BaseDirectory)]));
+        var themes = new ThemeCatalog(new FileCatalog([AppPaths.Themes(AppContext.BaseDirectory)]));
+
+        foreach (var page in layouts.List().SelectMany(l => layouts.Load(l.Id).Pages))
+            Assert.Contains($"page.{page.Id}", english.Keys);
+        foreach (var theme in themes.List())
+            Assert.Contains($"theme.{theme.Id}", english.Keys);
     }
 
     [Fact]

@@ -14,7 +14,7 @@ RadialKeys
 
 ## Short description (max. 120 characters)
 
-On-screen radial keyboard you type with using only the mouse, in any app or game, with haptic feedback on MX Master 4.
+On-screen radial keyboard driven by the mouse alone, in most apps and games, with haptic feedback on MX Master 4.
 
 ## Long description (max. 500 characters)
 
@@ -22,7 +22,10 @@ RadialKeys is an on-screen keyboard driven by the mouse alone, for anyone who ca
 
 ## Disclosures for the reviewer
 
-- No prerequisites besides the Logi Plugin Service: the helper is a self-contained .NET 10 executable, which is why the package is about 60 MB.
-- The plugin starts a bundled helper, RadialKeys.exe (open source, same repository), which draws the keyboard. While the keyboard is open it uses a low-level mouse hook to read mouse input and SendInput to type the chosen keys into the focused window. It needs no elevation.
-- No network access and no data collection. A local log stores starts, settings and errors, never typed text.
+- It is not a keylogger. It installs no keyboard hook and never reads keystrokes. It reads the mouse, through a low-level mouse hook, only while the keyboard is open, and uses SendInput to type the chosen keys into the focused window.
+- The plugin starts a bundled helper, RadialKeys.exe (open source, same repository), which draws the keyboard. The helper is started when Logi Plugin Service loads the plugin and runs in the background with a tray icon. The plugin asks it to quit when the plugin is unloaded or uninstalled. It needs no elevation.
+- It registers one system-wide hotkey (default Ctrl+Alt+Shift+K, configurable) and, only while the keyboard is open, Esc to close it.
+- No prerequisites besides the Logi Plugin Service: the helper is a self-contained .NET 10 executable, which is why the package is about 60 MB. On first run the single-file runtime unpacks its native libraries to %TEMP%\.net\RadialKeys.
+- No network access and no data collection. Files written: %APPDATA%\RadialKeys\settings.json and the log %APPDATA%\RadialKeys\logs\radialkeys.log, which stores starts, settings, where on screen the keyboard opened and errors, never typed text.
+- Known limits a tester will hit: it cannot type into elevated (administrator) windows and shows a notice instead of opening over them, and exclusive-fullscreen games hide the overlay (borderless or windowed mode works).
 - License: MIT (serves as the end user license). Source: https://github.com/Jorc0/RadialKeys

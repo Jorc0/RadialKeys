@@ -14,7 +14,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="LogiPluginApi" Version="6.*" ExcludeAssets="runtime;native" />
+    <PackageReference Include="LogiPluginApi" Version="6.4.2.3567" ExcludeAssets="runtime;native" />
   </ItemGroup>
 
   <ItemGroup>
@@ -37,6 +37,7 @@
       <AppFiles Include="$(AppOutput)**\*" Exclude="$(AppOutput)**\*.pdb" />
     </ItemGroup>
     <Copy SourceFiles="@(PackageFiles)" DestinationFolder="$(PluginRoot)%(RecursiveDir)" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="$(MSBuildThisFileDirectory)..\..\LICENSE" DestinationFiles="$(PluginRoot)LICENSE.txt" SkipUnchangedFiles="true" />
     <Copy Condition="'$(Configuration)' == 'Debug'" SourceFiles="@(AppFiles)" DestinationFolder="$(OutputPath)app\%(RecursiveDir)" SkipUnchangedFiles="true" />
   </Target>
 

@@ -31,8 +31,8 @@
     "buttonHover": "#FF3A0F36",
     "buttonText": "#FFB8F6FF",
     "close": "#FFFF3B5C",
-    "pointer": "#FFFF2BD6",
-    "pointerBorder": "#FFFFFFFF"
+    "pointer": "#FFFFFFFF",
+    "pointerBorder": "#FF050A12"
   },
   "glow": { "color": "#FF00E5FF", "radius": 14 }
 }

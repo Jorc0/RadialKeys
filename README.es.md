@@ -2,9 +2,9 @@
 
 *[Read in English](README.md)*
 
-Un teclado en pantalla radial que se maneja solo con el ratón, como los teclados en «margarita» de las consolas. Escribe en la ventana que tenga el foco, juegos incluidos, y nunca le quita ese foco. Con un Logitech MX Master 4, cada tecla, botón y cambio de página se nota en el motor háptico del ratón.
+Un teclado en pantalla radial que se maneja solo con el ratón, como los teclados en «margarita» de las consolas. Escribe en la ventana que tenga el foco, incluidos casi todos los juegos, y nunca le quita ese foco. Con un Logitech MX Master 4, cada tecla, botón y cambio de página se nota en el motor háptico del ratón.
 
-> Versión 1.0 para Windows 10/11. **¿Lo has probado? [Cuéntanos qué tal](https://github.com/Jorc0/RadialKeys/issues/new?template=feedback.yml)**, aunque sea en dos líneas: es la única forma de saber si funciona más allá de un PC. Los fallos van a [issues](https://github.com/Jorc0/RadialKeys/issues/new?template=bug.yml) y las preguntas e ideas a [discussions](https://github.com/Jorc0/RadialKeys/discussions).
+> Versión 1.1 para Windows 10/11 ([qué ha cambiado](CHANGELOG.md), en inglés). **¿Lo has probado? [Cuéntanos qué tal](https://github.com/Jorc0/RadialKeys/issues/new?template=feedback.yml)**, aunque sea en dos líneas: es la única forma de saber si funciona más allá de un PC. Los fallos van a [issues](https://github.com/Jorc0/RadialKeys/issues/new?template=bug.yml) y las preguntas e ideas a [discussions](https://github.com/Jorc0/RadialKeys/discussions).
 
 ## Cómo se usa
 
@@ -54,11 +54,11 @@ Trae cinco temas (predeterminado, futurista, plano claro, plano oscuro y alto co
 | `src/RadialKeys.Core` | Distribuciones, temas, traducciones, geometría del teclado y detección de lo que hay bajo el puntero, ajustes y protocolo de la tubería. |
 | `tests/RadialKeys.Core.Tests` | Pruebas unitarias del núcleo. |
 
-La app y el plugin hablan por una tubería con nombre por sesión (`RadialKeys-<sesión>`), una línea UTF-8 por mensaje: el plugin manda `toggle`, `open`, `close` o `quit`; la app contesta con `haptic <evento>`.
+La app y el plugin hablan por una tubería con nombre por sesión (`RadialKeys-<sesión>`), una línea UTF-8 por mensaje. El plugin solo manda `toggle`, y `quit` cuando se descarga; `open` y `close` llegan desde la línea de comandos, que puede mandar los cuatro. La app contesta con `haptic <evento>`.
 
 ## Instalar
 
-Descarga `RadialKeys_<versión>.lplug4` de [Releases](https://github.com/Jorc0/RadialKeys/releases) y haz doble clic: lo instala Logi Plugin Service, y el plugin arranca el teclado. En Logi Options+, asigna a un botón del ratón la acción *Teclado radial* o el atajo. Necesita Logi Options+ con Logi Plugin Service 6.4 o posterior; nada más, el teclado lleva su propio .NET.
+Descarga `RadialKeys_<versión>.lplug4` de [Releases](https://github.com/Jorc0/RadialKeys/releases) y haz doble clic: lo instala Logi Plugin Service, y el plugin arranca el teclado. El paquete no viene del Logi Marketplace, así que el instalador puede avisar de ello. En Logi Options+, asigna a un botón del ratón la acción *Teclado radial* o el atajo. Si la acción no aparece ahí, reinicia Logi Plugin Service desde los ajustes de Options+; si sigue sin aparecer, activa el modo desarrollador como se explica en [Compilar y ejecutar](#compilar-y-ejecutar). Necesita Logi Options+ con Logi Plugin Service 6.4 o posterior; nada más, el teclado lleva su propio .NET.
 
 ## Compilar y ejecutar
 
@@ -69,7 +69,7 @@ dotnet build RadialKeys.slnx
 dotnet test RadialKeys.slnx
 ```
 
-La compilación Debug enlaza el plugin en Logi Plugin Service (`%LOCALAPPDATA%\Logi\LogiPluginService\Plugins\RadialKeysPlugin.link`) y le pide que lo recargue; el plugin arranca la app. Los plugins sin firmar solo se cargan con el modo desarrollador activado: `logiplugintool devmode set true` ([LogiPluginTool](https://logitech.github.io/actions-sdk-docs/csharp/plugin-development/introduction/)). `scripts/dev.ps1 -Test` cierra la app, recompila y pasa las pruebas de una vez.
+La compilación Debug enlaza el plugin en Logi Plugin Service (`%LOCALAPPDATA%\Logi\LogiPluginService\Plugins\RadialKeysPlugin.link`) y le pide que lo recargue; el plugin arranca la app. Si Logi Plugin Service no lo carga, activa el modo desarrollador con `logiplugintool devmode set true`; [LogiPluginTool](https://logitech.github.io/actions-sdk-docs/csharp/plugin-development/introduction/) se instala con `dotnet tool install --global LogiPluginTool`. `scripts/dev.ps1 -Test` cierra la app, recompila y pasa las pruebas de una vez.
 
 Sin software de Logitech, ejecuta directamente `bin/app/Debug/RadialKeys.exe`: funciona todo menos la vibración.
 
@@ -124,12 +124,12 @@ Las vibraciones se cambian en `src/RadialKeysPlugin/package/events/extra/eventMa
 ## Límites conocidos
 
 - La pantalla completa exclusiva tapa cualquier ventana superpuesta: usa ventana sin bordes.
-- Windows no deja a un proceso normal mandar teclas a uno elevado: si el juego va como administrador, RadialKeys también tiene que ir así.
+- Windows no deja a un proceso normal mandar teclas a uno elevado: cuando la ventana activa va como administrador, RadialKeys muestra un aviso en vez de abrirse. Si el juego va como administrador, RadialKeys también tiene que ir así.
 - Los sistemas antitrampas pueden tratar distinto la entrada inyectada; revisa las normas de cada juego.
 
 ## Privacidad
 
-RadialKeys no recoge nada ni se conecta a la red. Mientras el teclado está abierto, lee el ratón para manejarlo y manda a la ventana activa las teclas que eliges; no se guarda nada. Lo único que escribe es un registro local de arranques, ajustes y errores (nunca el texto escrito) en la carpeta de ajustes.
+RadialKeys no recoge nada ni se conecta a la red. Mientras el teclado está abierto, lee el ratón para manejarlo y manda a la ventana activa las teclas que eliges; nada de eso se guarda. Solo escribe su archivo de ajustes y un registro local (arranques, ajustes, en qué punto de la pantalla se abrió el teclado y errores; nunca el texto escrito), los dos en la carpeta de ajustes. Además, el .NET que lleva incluido desempaqueta sus bibliotecas nativas en la carpeta temporal la primera vez que se ejecuta.
 
 ## Licencia
 

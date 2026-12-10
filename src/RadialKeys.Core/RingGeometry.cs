@@ -43,6 +43,7 @@ public readonly record struct Hit(HitKind Kind, int Petal = -1, Slot Slot = Slot
 /// <summary>
 /// Layout of the keyboard in unscaled units, shared by rendering and hit-testing. The panel (text bar,
 /// ring, action bar) sits inside a transparent margin: pointing there means "outside", which closes.
+/// The gaps between the parts of the panel are nothing at all, so a near miss does not close the keyboard.
 /// Every point of the ring between hub and rim belongs to a key — the nearest of its petal's four —
 /// so targets are as large as the ring allows.
 /// </summary>
@@ -60,6 +61,14 @@ public sealed class RingGeometry
     public const double BarHeight = 52;
     public const double ButtonGap = 8;
 
+    /// <summary>
+    /// How far from the center the joystick dot sits at full push: between the hub and the keys of the chosen
+    /// group, whose middle is taken by the mouse hints.
+    /// </summary>
+    public const double StickDotReach = 74;
+
+    private static readonly Slot[] Slots = Enum.GetValues<Slot>();
+
     private static readonly (RingAction Action, double Weight)[] ActionWeights =
     [
         (RingAction.Backspace, 1),
@@ -72,6 +81,7 @@ public sealed class RingGeometry
     {
         Center = new Vec(Margin + (PanelWidth / 2), Margin + EchoHeight + Gap + DiscRadius);
         Echo = new Box(Margin, Margin, PanelWidth, EchoHeight);
+        Panel = new Box(Margin, Margin, PanelWidth, EchoHeight + Gap + (2 * DiscRadius) + Gap + BarHeight);
         var bar = new Box(Margin, Center.Y + DiscRadius + Gap, PanelWidth, BarHeight);
         Width = PanelWidth + (2 * Margin);
         Height = bar.Y + BarHeight + Margin;
@@ -95,6 +105,8 @@ public sealed class RingGeometry
     public Vec Center { get; }
 
     public Box Echo { get; }
+
+    public Box Panel { get; }
 
     public IReadOnlyList<(RingAction Action, Box Box)> Actions { get; }
 
@@ -136,10 +148,10 @@ public sealed class RingGeometry
                 angle += 360;
             var width = 360.0 / LayoutParser.PetalCount;
             var petal = (int)Math.Floor((angle + (width / 2)) / width) % LayoutParser.PetalCount;
-            var slot = Enum.GetValues<Slot>().MinBy(s => (GlyphCenter(petal, s) - p).Length);
+            var slot = Slots.MinBy(s => (GlyphCenter(petal, s) - p).Length);
             return new Hit(HitKind.Key, petal, slot);
         }
 
-        return Echo.Contains(p) ? Hit.None : new Hit(HitKind.Outside);
+        return Panel.Contains(p) ? Hit.None : new Hit(HitKind.Outside);
     }
 }

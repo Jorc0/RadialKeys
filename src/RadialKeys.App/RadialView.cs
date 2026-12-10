@@ -25,6 +25,13 @@ internal sealed class RadialView : FrameworkElement
     private const double SegmentGapDegrees = 1.5;
     private const double MouseHintOffset = 14;
     private const double StickGlyphOffset = 36;
+    private const double TextPadding = 12;
+    private const double StickGlyphClearance = 11;
+    private const double OutsideLabelSize = 14;
+    private const double OutsideLabelPadding = 8;
+    private const double BarLabelSize = 16;
+
+    private static readonly Slot[] Slots = Enum.GetValues<Slot>();
 
     private readonly RingGeometry geometry;
     private readonly Dictionary<(string, double, Brush), (FormattedText Text, Vector Ink)> texts = [];
@@ -98,10 +105,11 @@ internal sealed class RadialView : FrameworkElement
 
         var echoRect = Rect(g.Echo);
         dc.DrawRoundedRectangle(p.Panel, p.PanelPen, echoRect, theme.CornerRadius, theme.CornerRadius);
+        var echoWidth = g.Echo.Width - (2 * TextPadding);
         if (Echo.Length == 0)
-            DrawText(dc, Labels.Hint, Point(g.Echo.Center), 14, p.Muted);
+            DrawText(dc, Labels.Hint, Point(g.Echo.Center), 14, p.Muted, maxWidth: echoWidth);
         else
-            DrawText(dc, (Echo.Length > EchoVisible ? "…" + Echo[^EchoVisible..] : Echo) + "▏", Point(g.Echo.Center), 18, p.Text, cache: false);
+            DrawText(dc, (Echo.Length > EchoVisible ? "…" + Echo[^EchoVisible..] : Echo) + "\u2009▏", Point(g.Echo.Center), 18, p.Text, cache: false, maxWidth: echoWidth);
 
         dc.DrawEllipse(p.Disc, p.DiscPen, center, RingGeometry.DiscRadius, RingGeometry.DiscRadius);
 
@@ -113,12 +121,21 @@ internal sealed class RadialView : FrameworkElement
 
         var hubHover = Hit.Kind == HitKind.Hub;
         dc.DrawEllipse(hubHover ? p.PetalHover : p.Hub, hubHover ? p.AccentPen : p.DiscPen, center, RingGeometry.HubRadius, RingGeometry.HubRadius);
-        DrawText(dc, PageName, center + new Vector(0, -9), 20, p.HubText, ink: true);
+        DrawText(dc, PageName, center + new Vector(0, -11), 20, p.HubText, ink: true);
         for (var i = 0; i < PageCount; i++)
         {
-            var dot = center + new Vector((i - ((PageCount - 1) / 2.0)) * 11, 17);
+            var dot = center + new Vector((i - ((PageCount - 1) / 2.0)) * 11, 15);
             var current = i == PageIndex;
             dc.DrawEllipse(current ? p.Accent : p.Muted, null, dot, current ? 3.5 : 2.5, current ? 3.5 : 2.5);
+        }
+
+        // One size for the whole row: a single label shrunk to fit would look out of place next to the others.
+        var barScale = 1.0;
+        foreach (var (action, box) in g.Actions)
+        {
+            var label = Labels.Actions.GetValueOrDefault(action, action.ToString());
+            if (label.Length > 0)
+                barScale = Math.Min(barScale, (box.Width - TextPadding) / Layout(label, BarLabelSize, action == RingAction.Close ? p.Close : p.ButtonText, ink: false, cache: true).Text.Width);
         }
 
         foreach (var (action, box) in g.Actions)
@@ -127,7 +144,7 @@ internal sealed class RadialView : FrameworkElement
             var isClose = action == RingAction.Close;
             var pen = hover ? (isClose ? p.ClosePen : p.AccentPen) : p.PanelPen;
             dc.DrawRoundedRectangle(hover ? p.ButtonHover : p.Button, pen, Rect(box), theme.CornerRadius, theme.CornerRadius);
-            DrawText(dc, Labels.Actions.GetValueOrDefault(action, action.ToString()), Point(box.Center), 16, isClose ? p.Close : p.ButtonText);
+            DrawText(dc, Labels.Actions.GetValueOrDefault(action, action.ToString()), Point(box.Center), BarLabelSize, isClose ? p.Close : p.ButtonText, scale: barScale);
         }
 
         DrawPointer(dc);
@@ -146,7 +163,8 @@ internal sealed class RadialView : FrameworkElement
             dc.DrawEllipse(fill, pen, Point(geometry.PetalCenter(petal)), RingGeometry.PetalRadius, RingGeometry.PetalRadius);
 
         var stick = Control == ControlMode.Stick;
-        foreach (var slot in Enum.GetValues<Slot>())
+        var circle = theme.Shape == ThemeShape.Petals;
+        foreach (var slot in Slots)
         {
             var label = Page![petal, slot].Label;
             if (label.Length == 0)
@@ -156,14 +174,20 @@ internal sealed class RadialView : FrameworkElement
             if (hovered && stick)
             {
                 // The chosen group spreads its keys out to fit a hint between each key and the middle.
+                // Inside a circle they must also stay clear of its outline.
                 var center = geometry.PetalCenter(petal);
                 var direction = (geometry.GlyphCenter(petal, slot) - center) * (1 / RingGeometry.GlyphOffset);
-                DrawText(dc, label, Point(center + (direction * StickGlyphOffset)), theme.FontSize + 2, p.Key, ink: true);
+                var spread = circle
+                    ? Math.Clamp(RingGeometry.PetalRadius - theme.HoverBorderWidth - StickGlyphClearance, RingGeometry.GlyphOffset, StickGlyphOffset)
+                    : StickGlyphOffset;
+                DrawText(dc, label, Point(center + (direction * spread)), circle ? theme.FontSize : theme.FontSize + 2, p.Key, ink: true);
                 DrawMouseHint(dc, Point(center + (direction * MouseHintOffset)), slot);
             }
             else if (hovered && Hit.Slot == slot)
             {
                 var radius = Math.Min(theme.HoverFontSize * 0.75, RingGeometry.GlyphOffset * 0.8);
+                if (circle)
+                    radius = Math.Clamp(RingGeometry.PetalRadius - RingGeometry.GlyphOffset - theme.HoverBorderWidth, 0, radius);
                 dc.DrawEllipse(p.KeyHoverBackground, null, glyph, radius, radius);
                 DrawText(dc, label, glyph, theme.HoverFontSize, p.KeyHover, ink: true);
             }
@@ -220,9 +244,27 @@ internal sealed class RadialView : FrameworkElement
 
         if (Hit.Kind == HitKind.Outside)
         {
+            // Flinging the mouse outward pins the pointer to the window edge: the cross and its label stay whole
+            // there, and the label gets a panel of its own, since whatever is behind the keyboard shows around it.
+            var inset = r + 3;
+            at = new Point(Math.Clamp(at.X, inset, geometry.Width - inset), Math.Clamp(at.Y, inset, geometry.Height - inset));
             dc.DrawLine(p.ClosePen, at + new Vector(-r, -r), at + new Vector(r, r));
             dc.DrawLine(p.ClosePen, at + new Vector(-r, r), at + new Vector(r, -r));
-            DrawText(dc, Labels.Outside, at + new Vector(0, r + 14), 14, p.Close);
+            if (Labels.Outside.Length == 0)
+                return;
+
+            var text = Layout(Labels.Outside, OutsideLabelSize, p.Close, ink: false, cache: true).Text;
+            var width = Math.Min(text.Width, geometry.Width - (4 * TextPadding));
+            var box = new Size(width + (2 * OutsideLabelPadding), text.Height + OutsideLabelPadding);
+            var edge = (box.Width / 2) + 2;
+            var offset = r + OutsideLabelPadding + (box.Height / 2);
+            // On the side away from the keyboard, unless the window ends there.
+            var reach = offset + (box.Height / 2) + 2;
+            var below = at.Y >= geometry.Height / 2 ? at.Y + reach <= geometry.Height : at.Y - reach < 0;
+            var label = new Point(Math.Clamp(at.X, edge, geometry.Width - edge), below ? at.Y + offset : at.Y - offset);
+            var corner = Math.Min(theme.CornerRadius, box.Height / 2);
+            dc.DrawRoundedRectangle(p.Panel, p.PanelPen, new Rect(label.X - (box.Width / 2), label.Y - (box.Height / 2), box.Width, box.Height), corner, corner);
+            DrawText(dc, Labels.Outside, label, OutsideLabelSize, p.Close, maxWidth: width);
             return;
         }
 
@@ -234,25 +276,38 @@ internal sealed class RadialView : FrameworkElement
     /// <summary>
     /// Centers text on <paramref name="center"/>. With <paramref name="ink"/>, by the drawn glyphs rather than the
     /// line box, which keeps single characters centered regardless of ascenders, descenders and side bearings.
-    /// Text that changes constantly (the typed echo) is not cached.
+    /// Text that changes constantly (the typed echo) is not cached. Text wider than <paramref name="maxWidth"/>
+    /// is shrunk to fit, so a long translation never spills out of its box; <paramref name="scale"/> shrinks it
+    /// by a given factor instead.
     /// </summary>
-    private void DrawText(DrawingContext dc, string text, Point center, double size, Brush brush, bool ink = false, bool cache = true)
+    private void DrawText(DrawingContext dc, string text, Point center, double size, Brush brush, bool ink = false, bool cache = true, double maxWidth = double.PositiveInfinity, double scale = 1)
     {
         if (text.Length == 0)
             return;
 
-        if (!texts.TryGetValue((text, size, brush), out var entry))
-        {
-            var formatted = new FormattedText(text, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, typeface, size, brush, VisualTreeHelper.GetDpi(this).PixelsPerDip);
-            var bounds = ink || cache ? formatted.BuildGeometry(new Point()).Bounds : System.Windows.Rect.Empty;
-            var inkCenter = bounds.IsEmpty ? new Vector(formatted.Width / 2, formatted.Height / 2) : new Vector(bounds.X + (bounds.Width / 2), bounds.Y + (bounds.Height / 2));
-            entry = (formatted, inkCenter);
-            if (cache)
-                texts[(text, size, brush)] = entry;
-        }
+        var entry = Layout(text, size, brush, ink, cache);
 
         var offset = ink ? entry.Ink : new Vector(entry.Text.Width / 2, entry.Text.Height / 2);
+        var fit = Math.Min(scale, maxWidth / entry.Text.Width);
+        if (fit < 1)
+            dc.PushTransform(new ScaleTransform(fit, fit, center.X, center.Y));
         dc.DrawText(entry.Text, center - offset);
+        if (fit < 1)
+            dc.Pop();
+    }
+
+    private (FormattedText Text, Vector Ink) Layout(string text, double size, Brush brush, bool ink, bool cache)
+    {
+        if (texts.TryGetValue((text, size, brush), out var entry))
+            return entry;
+
+        var formatted = new FormattedText(text, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, typeface, size, brush, VisualTreeHelper.GetDpi(this).PixelsPerDip);
+        var bounds = ink || cache ? formatted.BuildGeometry(new Point()).Bounds : System.Windows.Rect.Empty;
+        var inkCenter = bounds.IsEmpty ? new Vector(formatted.Width / 2, formatted.Height / 2) : new Vector(bounds.X + (bounds.Width / 2), bounds.Y + (bounds.Height / 2));
+        entry = (formatted, inkCenter);
+        if (cache)
+            texts[(text, size, brush)] = entry;
+        return entry;
     }
 
     private StreamGeometry Segment(int petal)
@@ -287,7 +342,7 @@ internal sealed class RadialView : FrameworkElement
         {
             return (FontWeight)new FontWeightConverter().ConvertFromInvariantString(name)!;
         }
-        catch (FormatException)
+        catch (Exception ex) when (ex is FormatException or NotSupportedException or ArgumentException)
         {
             return FontWeights.Normal;
         }

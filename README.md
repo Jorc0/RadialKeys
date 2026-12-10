@@ -2,9 +2,9 @@
 
 *[Leer en español](README.es.md)*
 
-A radial on-screen keyboard you drive with the mouse alone, in the spirit of the "daisywheel" keyboards of game consoles. It types into whatever window has focus, games included, and never steals that focus. With a Logitech MX Master 4 every key, button and page change can be felt through the mouse's haptic motor.
+A radial on-screen keyboard you drive with the mouse alone, in the spirit of the "daisywheel" keyboards of game consoles. It types into the window that has focus, most games included, and never steals that focus. With a Logitech MX Master 4 every key, button and page change can be felt through the mouse's haptic motor.
 
-> Version 1.0 for Windows 10/11. **Tried it? Please [tell us how it went](https://github.com/Jorc0/RadialKeys/issues/new?template=feedback.yml)**, even in two lines: it is the only way to know if it works beyond one PC. Bugs go to [issues](https://github.com/Jorc0/RadialKeys/issues/new?template=bug.yml), questions and ideas to [discussions](https://github.com/Jorc0/RadialKeys/discussions).
+> Version 1.1 for Windows 10/11 ([what changed](CHANGELOG.md)). **Tried it? Please [tell us how it went](https://github.com/Jorc0/RadialKeys/issues/new?template=feedback.yml)**, even in two lines: it is the only way to know if it works beyond one PC. Bugs go to [issues](https://github.com/Jorc0/RadialKeys/issues/new?template=bug.yml), questions and ideas to [discussions](https://github.com/Jorc0/RadialKeys/discussions).
 
 ## How it works
 
@@ -54,11 +54,11 @@ Five themes come bundled (default, futuristic, flat light, flat dark, high contr
 | `src/RadialKeys.Core` | Layouts, themes, translations, keyboard geometry and hit-testing, settings and the pipe protocol. |
 | `tests/RadialKeys.Core.Tests` | Unit tests for the core. |
 
-The app and the plugin talk over a per-session named pipe (`RadialKeys-<session>`) with one UTF-8 line per message: the plugin sends `toggle`, `open`, `close` or `quit`; the app answers with `haptic <event>`.
+The app and the plugin talk over a per-session named pipe (`RadialKeys-<session>`) with one UTF-8 line per message. The plugin only sends `toggle`, and `quit` when it is unloaded; `open` and `close` come from the command line, which can send all four. The app answers with `haptic <event>`.
 
 ## Install
 
-Download `RadialKeys_<version>.lplug4` from [Releases](https://github.com/Jorc0/RadialKeys/releases) and double-click it: Logi Plugin Service installs it, and the plugin starts the keyboard. Assign the *Radial keyboard* action or the hotkey to a mouse button in Logi Options+. Requires Logi Options+ with Logi Plugin Service 6.4 or later; nothing else, the keyboard brings its own .NET runtime.
+Download `RadialKeys_<version>.lplug4` from [Releases](https://github.com/Jorc0/RadialKeys/releases) and double-click it: Logi Plugin Service installs it, and the plugin starts the keyboard. The package does not come from the Logi Marketplace, so the installer may warn about that. Assign the *Radial keyboard* action or the hotkey to a mouse button in Logi Options+. If the action does not appear there, restart Logi Plugin Service from the Options+ settings; if it still does not, turn developer mode on as described under [Build and run](#build-and-run). Requires Logi Options+ with Logi Plugin Service 6.4 or later; nothing else, the keyboard brings its own .NET runtime.
 
 ## Build and run
 
@@ -69,7 +69,7 @@ dotnet build RadialKeys.slnx
 dotnet test RadialKeys.slnx
 ```
 
-A Debug build links the plugin into Logi Plugin Service (`%LOCALAPPDATA%\Logi\LogiPluginService\Plugins\RadialKeysPlugin.link`) and asks it to reload; the plugin then starts the app. Unsigned plugins only load with developer mode on: `logiplugintool devmode set true` ([LogiPluginTool](https://logitech.github.io/actions-sdk-docs/csharp/plugin-development/introduction/)). `scripts/dev.ps1 -Test` stops the running app, rebuilds and tests in one go.
+A Debug build links the plugin into Logi Plugin Service (`%LOCALAPPDATA%\Logi\LogiPluginService\Plugins\RadialKeysPlugin.link`) and asks it to reload; the plugin then starts the app. If Logi Plugin Service does not load it, turn developer mode on with `logiplugintool devmode set true`; [LogiPluginTool](https://logitech.github.io/actions-sdk-docs/csharp/plugin-development/introduction/) is installed with `dotnet tool install --global LogiPluginTool`. `scripts/dev.ps1 -Test` stops the running app, rebuilds and tests in one go.
 
 Without Logi software, run `bin/app/Debug/RadialKeys.exe` directly; everything except haptics works.
 
@@ -124,12 +124,12 @@ Waveforms can be changed in `src/RadialKeysPlugin/package/events/extra/eventMapp
 ## Known limits
 
 - Exclusive fullscreen hides any overlay; use borderless windowed mode.
-- Windows does not let a normal process send input to an elevated one: if the game runs as administrator, RadialKeys must too.
+- Windows does not let a normal process send input to an elevated one: when the focused window runs as administrator, RadialKeys shows a notice instead of opening. If the game runs as administrator, RadialKeys must too.
 - Anti-cheat systems may treat injected input differently; check the rules of each game.
 
 ## Privacy
 
-RadialKeys collects nothing and never connects to the network. While the keyboard is open it reads mouse input to drive it and sends the keys you choose to the focused window; nothing is recorded. Its only file output is a local log of starts, settings and errors (never typed text) in the settings folder.
+RadialKeys collects nothing and never connects to the network. While the keyboard is open it reads mouse input to drive it and sends the keys you choose to the focused window; none of that is recorded. It writes only its settings file and a local log (starts, settings, where on screen the keyboard opened, errors; never typed text), both in the settings folder. The bundled .NET runtime also unpacks its native libraries to the temp folder on first run.
 
 ## License
 

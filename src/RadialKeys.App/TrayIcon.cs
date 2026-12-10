@@ -1,3 +1,4 @@
+using System.Windows.Threading;
 using RadialKeys.Core;
 using Drawing = System.Drawing;
 using Forms = System.Windows.Forms;
@@ -10,6 +11,7 @@ internal sealed class TrayIcon : IDisposable
 {
     private const int TooltipLimit = 63;
     private readonly Forms.NotifyIcon icon;
+    private readonly Dispatcher dispatcher = Dispatcher.CurrentDispatcher;
 
     public TrayIcon()
     {
@@ -34,22 +36,28 @@ internal sealed class TrayIcon : IDisposable
 
         foreach (var choice in choices)
             menu.Items.Add(Choices(choice));
-        menu.Items.Add(localizer["tray.settings"], null, (_, _) => SettingsRequested?.Invoke());
-        menu.Items.Add(localizer["tray.reload"], null, (_, _) => ReloadRequested?.Invoke());
+        menu.Items.Add(localizer["tray.settings"], null, (_, _) => Later(() => SettingsRequested?.Invoke()));
+        menu.Items.Add(localizer["tray.reload"], null, (_, _) => Later(() => ReloadRequested?.Invoke()));
         menu.Items.Add(new Forms.ToolStripSeparator());
-        menu.Items.Add(localizer["tray.exit"], null, (_, _) => ExitRequested?.Invoke());
+        menu.Items.Add(localizer["tray.exit"], null, (_, _) => Later(() => ExitRequested?.Invoke()));
 
         var previous = icon.ContextMenuStrip;
         icon.ContextMenuStrip = menu;
         previous?.Dispose();
     }
 
-    private static Forms.ToolStripMenuItem Choices(ChoiceMenu choice)
+    /// <summary>
+    /// Runs after the click returns: the handlers rebuild this very menu, and an exception thrown inside a
+    /// Windows Forms click would get its own crash dialog instead of reaching the log.
+    /// </summary>
+    private void Later(Action action) => dispatcher.BeginInvoke(action);
+
+    private Forms.ToolStripMenuItem Choices(ChoiceMenu choice)
     {
         var item = new Forms.ToolStripMenuItem(choice.Title);
         foreach (var (id, name) in choice.Options)
         {
-            item.DropDownItems.Add(new Forms.ToolStripMenuItem(name, null, (_, _) => choice.Choose(id))
+            item.DropDownItems.Add(new Forms.ToolStripMenuItem(name, null, (_, _) => Later(() => choice.Choose(id)))
             {
                 Checked = string.Equals(id, choice.Current, StringComparison.OrdinalIgnoreCase),
             });

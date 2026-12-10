@@ -4,6 +4,8 @@ namespace Loupedeck.RadialKeysPlugin;
 
 public class RadialKeysPlugin : Plugin
 {
+    private const string AppName = "RadialKeys";
+
     public override bool UsesApplicationApiOnly => true;
 
     public override bool HasNoApplication => true;
@@ -13,7 +15,7 @@ public class RadialKeysPlugin : Plugin
     public override void Load()
     {
         // The service loads plugins from memory, so Assembly.Location is empty; AssemblyFilePath is the real path.
-        var appPath = Path.Combine(Path.GetDirectoryName(AssemblyFilePath)!, "app", "RadialKeys.exe");
+        var appPath = Path.Combine(Path.GetDirectoryName(AssemblyFilePath)!, "app", AppName + ".exe");
         Connection = new AppConnection(appPath, name => PluginEvents.RaiseEvent(name), Log);
         Connection.Start();
     }
@@ -22,6 +24,12 @@ public class RadialKeysPlugin : Plugin
     {
         Connection?.Dispose();
         Connection = null;
+    }
+
+    public override bool Uninstall()
+    {
+        AppConnection.QuitApp(AppName);
+        return true;
     }
 }
 

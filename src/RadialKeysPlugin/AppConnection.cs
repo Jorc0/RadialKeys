@@ -12,18 +12,33 @@ internal sealed class AppConnection(string appPath, Action<string> raiseEvent, P
 {
     private static readonly TimeSpan RetryDelay = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan LaunchCooldown = TimeSpan.FromSeconds(15);
+    private static readonly TimeSpan QuitTimeout = TimeSpan.FromSeconds(5);
 
+    private readonly string processName = Path.GetFileNameWithoutExtension(appPath);
     private readonly CancellationTokenSource cts = new();
     private readonly Lock gate = new();
     private StreamWriter? writer;
     private DateTime lastLaunch = DateTime.MinValue;
-    private volatile bool stoppedByUser;
+    private volatile bool autoStart = true;
+
+    /// <summary>
+    /// Asks the app to exit and waits for it: while it runs, its files cannot be replaced or removed,
+    /// and without the plugin nothing would tell the user it is still there.
+    /// </summary>
+    public static void QuitApp(string processName)
+    {
+        if (!SessionProcesses.IsRunning(processName))
+            return;
+
+        Protocol.TrySend(Protocol.Quit);
+        SessionProcesses.WaitForExit(processName, QuitTimeout);
+    }
 
     public void Start() => _ = Task.Run(RunAsync);
 
     public void Send(string command)
     {
-        stoppedByUser = false;
+        autoStart = true;
         lock (gate)
         {
             if (writer is not null)
@@ -47,6 +62,7 @@ internal sealed class AppConnection(string appPath, Action<string> raiseEvent, P
     {
         cts.Cancel();
         cts.Dispose();
+        QuitApp(processName);
     }
 
     private async Task RunAsync()
@@ -58,7 +74,7 @@ internal sealed class AppConnection(string appPath, Action<string> raiseEvent, P
             {
                 await pipe.ConnectAsync((int)RetryDelay.TotalMilliseconds, cts.Token);
             }
-            catch (OperationCanceledException)
+            catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException)
             {
                 return;
             }
@@ -70,6 +86,7 @@ internal sealed class AppConnection(string appPath, Action<string> raiseEvent, P
             }
 
             log.Info("Connected to RadialKeys app");
+            autoStart = true;
             lock (gate)
                 writer = new StreamWriter(pipe, Protocol.Encoding, leaveOpen: true) { AutoFlush = true };
 
@@ -81,7 +98,7 @@ internal sealed class AppConnection(string appPath, Action<string> raiseEvent, P
                     if (line.StartsWith(Protocol.HapticPrefix, StringComparison.Ordinal))
                         raiseEvent(line[Protocol.HapticPrefix.Length..].Trim());
                     else if (line == Protocol.Quit)
-                        stoppedByUser = true;
+                        autoStart = false;
                 }
             }
             catch (Exception ex) when (ex is IOException or OperationCanceledException or ObjectDisposedException)
@@ -100,7 +117,7 @@ internal sealed class AppConnection(string appPath, Action<string> raiseEvent, P
 
     private void EnsureRunning()
     {
-        if (!stoppedByUser && Process.GetProcessesByName(Path.GetFileNameWithoutExtension(appPath)).Length == 0)
+        if (autoStart && !cts.IsCancellationRequested && !SessionProcesses.IsRunning(processName))
             Launch(null);
     }
 
@@ -108,19 +125,35 @@ internal sealed class AppConnection(string appPath, Action<string> raiseEvent, P
     {
         if (command is null && DateTime.UtcNow - lastLaunch < LaunchCooldown)
             return;
+
+        lastLaunch = DateTime.UtcNow;
         if (!File.Exists(appPath))
         {
             log.Warning($"RadialKeys app not found at {appPath}");
             return;
         }
 
-        lastLaunch = DateTime.UtcNow;
         try
         {
             var start = new ProcessStartInfo(appPath) { UseShellExecute = false, WorkingDirectory = Path.GetDirectoryName(appPath)! };
             if (command is not null)
                 start.ArgumentList.Add("--" + command);
-            Process.Start(start)?.Dispose();
+            if (Process.Start(start) is not { } process)
+                return;
+
+            process.Exited += (_, _) =>
+            {
+                // An app that fails to start keeps failing; starting it again every few seconds would only
+                // repeat its error message. The next press of the button tries again.
+                if (process.ExitCode != 0)
+                {
+                    autoStart = false;
+                    log.Warning($"The RadialKeys app exited with code {process.ExitCode}");
+                }
+
+                process.Dispose();
+            };
+            process.EnableRaisingEvents = true;
         }
         catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException)
         {
@@ -134,7 +167,7 @@ internal sealed class AppConnection(string appPath, Action<string> raiseEvent, P
         {
             await Task.Delay(RetryDelay, cts.Token);
         }
-        catch (OperationCanceledException)
+        catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException)
         {
         }
     }

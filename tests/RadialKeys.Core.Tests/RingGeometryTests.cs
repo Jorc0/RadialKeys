@@ -17,12 +17,21 @@ public class RingGeometryTests
     }
 
     [Fact]
-    public void Center_is_the_hub_and_the_margin_is_outside()
+    public void Center_is_the_hub_and_only_the_margin_is_outside()
     {
         Assert.Equal(HitKind.Hub, geometry.HitTest(geometry.Center).Kind);
         Assert.Equal(HitKind.Outside, geometry.HitTest(new Vec(2, 2)).Kind);
-        Assert.Equal(HitKind.Outside, geometry.HitTest(geometry.Center + new Vec(RingGeometry.DiscRadius + 5, 0)).Kind);
+        Assert.Equal(HitKind.Outside, geometry.HitTest(new Vec(geometry.Width - 2, geometry.Center.Y)).Kind);
         Assert.Equal(HitKind.None, geometry.HitTest(geometry.Echo.Center).Kind);
+    }
+
+    [Fact]
+    public void A_near_miss_between_the_parts_of_the_panel_does_not_close()
+    {
+        var besideTheRing = geometry.Center + new Vec(RingGeometry.DiscRadius + 5, 0);
+        var betweenTextBarAndRing = new Vec(RingGeometry.Margin + 5, geometry.Echo.Y + geometry.Echo.Height + (RingGeometry.Gap / 2));
+        Assert.Equal(HitKind.None, geometry.HitTest(besideTheRing).Kind);
+        Assert.Equal(HitKind.None, geometry.HitTest(betweenTextBarAndRing).Kind);
     }
 
     [Fact]

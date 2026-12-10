@@ -20,7 +20,7 @@ body:
     attributes:
       label: RadialKeys version
       description: Shown next to the plugin in Logi Options+, and in the package file name.
-      placeholder: 1.0.1
+      placeholder: 1.1.0
   - type: input
     id: setup
     attributes:

@@ -13,11 +13,11 @@
   "page.accents": "áéí",
   "action.backspace": "⌫ Borrar",
   "action.space": "Espacio",
-  "action.enter": "⏎ Intro",
+  "action.enter": "↩ Intro",
   "action.close": "✕ Cerrar",
   "stick.backspace": "⌫ Clic der.",
   "stick.space": "Espacio: Adelante",
-  "stick.enter": "⏎ Rueda",
+  "stick.enter": "↩ Clic cen.",
   "stick.close": "✕ Esc",
   "hint.main": "Apunta a una tecla y haz clic · rueda: página · Esc: cerrar",
   "hint.outside": "Clic para cerrar",
@@ -33,5 +33,6 @@
   "error.hotkey": "No se pudo registrar el atajo {0}. Puede que otro programa lo esté usando.",
   "error.layout": "No se pudo cargar la distribución «{0}»: {1}",
   "error.theme": "No se pudo cargar el tema «{0}»: {1}",
-  "error.settings": "No se pudo leer el archivo de ajustes: {0}"
+  "error.settings": "No se pudo leer el archivo de ajustes: {0}",
+  "notice.elevated": "La ventana en primer plano se ejecuta como administrador, así que RadialKeys no puede escribir en ella."
 }
