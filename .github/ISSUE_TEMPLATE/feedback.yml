@@ -1,0 +1,44 @@
+name: Feedback
+description: Tell us how RadialKeys works for you, good or bad. Spanish is welcome too.
+labels: [feedback]
+body:
+  - type: markdown
+    attributes:
+      value: Thanks for trying RadialKeys. Short answers are fine; skip what you do not know.
+  - type: dropdown
+    id: experience
+    attributes:
+      label: Overall, how was it?
+      options:
+        - It works well for me
+        - Usable, but something gets in the way
+        - I could not get it to work
+    validations:
+      required: true
+  - type: textarea
+    id: use
+    attributes:
+      label: What did you use it for?
+      description: Game or app, and why the mouse instead of a keyboard (accessibility, couch, chat in game…).
+  - type: dropdown
+    id: control
+    attributes:
+      label: Control mode
+      options:
+        - Pointer (point and click)
+        - Joystick (push toward a group)
+        - Both
+  - type: textarea
+    id: friction
+    attributes:
+      label: What was hard, slow or confusing?
+  - type: textarea
+    id: wish
+    attributes:
+      label: What would you add or change?
+  - type: input
+    id: setup
+    attributes:
+      label: Setup
+      description: Mouse, Windows version, monitors and display scaling.
+      placeholder: MX Master 4, Windows 11 25H2, 2560x1440 at 100 % + 1920x1080 at 125 %

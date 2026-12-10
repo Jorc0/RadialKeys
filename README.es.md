@@ -4,7 +4,7 @@
 
 Un teclado en pantalla radial que se maneja solo con el ratón, como los teclados en «margarita» de las consolas. Escribe en la ventana que tenga el foco, juegos incluidos, y nunca le quita ese foco. Con un Logitech MX Master 4, cada tecla, botón y cambio de página se nota en el motor háptico del ratón.
 
-> Versión 1.0 para Windows 10/11. Las sugerencias y aportaciones son bienvenidas en [issues](https://github.com/Jorc0/RadialKeys/issues).
+> Versión 1.0 para Windows 10/11. **¿Lo has probado? [Cuéntanos qué tal](https://github.com/Jorc0/RadialKeys/issues/new?template=feedback.yml)**, aunque sea en dos líneas: es la única forma de saber si funciona más allá de un PC. Los fallos van a [issues](https://github.com/Jorc0/RadialKeys/issues/new?template=bug.yml) y las preguntas e ideas a [discussions](https://github.com/Jorc0/RadialKeys/discussions).
 
 ## Cómo se usa
 

@@ -4,7 +4,7 @@
 
 A radial on-screen keyboard you drive with the mouse alone, in the spirit of the "daisywheel" keyboards of game consoles. It types into whatever window has focus, games included, and never steals that focus. With a Logitech MX Master 4 every key, button and page change can be felt through the mouse's haptic motor.
 
-> Version 1.0 for Windows 10/11. Feedback and contributions are welcome in [issues](https://github.com/Jorc0/RadialKeys/issues).
+> Version 1.0 for Windows 10/11. **Tried it? Please [tell us how it went](https://github.com/Jorc0/RadialKeys/issues/new?template=feedback.yml)**, even in two lines: it is the only way to know if it works beyond one PC. Bugs go to [issues](https://github.com/Jorc0/RadialKeys/issues/new?template=bug.yml), questions and ideas to [discussions](https://github.com/Jorc0/RadialKeys/discussions).
 
 ## How it works
 
