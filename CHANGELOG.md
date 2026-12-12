@@ -2,6 +2,21 @@
 
 What changed in each release of RadialKeys, written for the people who use it. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.2.0] - 2026-12-12
+
+Shift on a mouse button, asked for by one of the first people who tried RadialKeys. Nothing changes until you edit `buttons` in `settings.json`: every button keeps the job it had.
+
+### Added
+
+- **Shift and symbols on a button.** A mouse button can bring the upper case or the symbols page for a moment, the way Shift works. Hold it and the page stays until you let go. Press and release it and the page stays for the next key only, then the keyboard goes back by itself, so nothing has to be held while you aim. Pressing it again cancels. With Shift on a button, typing "Hello" no longer takes a trip to the upper case page and back.
+- **Choose what each button does.** `buttons` in `settings.json` sets the job of the right click (point and click mode), the middle click, the two side buttons and the horizontal wheel: `shift`, `symbols`, any other page of the layout (such as `page:accents` in the Spanish one), Enter, Backspace, Space, the ← and → arrow keys, next or previous page, close, or nothing. See [Mouse buttons](https://github.com/Jorc0/RadialKeys/blob/v1.2.0/README.md#mouse-buttons).
+- While a page is there for a moment, the dot of the page you will go back to shows as a hollow circle at the center of the ring.
+
+### Changed
+
+- Joystick mode: the bar under the ring names the buttons that type a space and Enter, following your `buttons`. If no button types Enter, it shows ↩ —.
+- Translations: `stick.backspace`, `stick.space` and `stick.enter` now have `{0}` where the name of the button goes, and the button names are new texts (`button.…`). A translation of your own with the old full labels still loads, but those labels do not follow your `buttons`.
+
 ## [1.1.0] - 2026-12-10
 
 A full review of the app before sending it to the Logitech Marketplace: input, start-up and shutdown, themes, translations, design and packaging.
@@ -82,6 +97,7 @@ First release.
 - Haptic feedback on the Logitech MX Master 4 for each key, button and page change, through a plugin for Logi Options+.
 - A global hotkey, a tray menu for the settings, and English and Spanish translations.
 
+[1.2.0]: https://github.com/Jorc0/RadialKeys/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/Jorc0/RadialKeys/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/Jorc0/RadialKeys/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/Jorc0/RadialKeys/releases/tag/v1.0.0

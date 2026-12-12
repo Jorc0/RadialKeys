@@ -8,13 +8,29 @@ namespace RadialKeys.App;
 
 internal sealed record ViewLabels(string Hint, string Outside, IReadOnlyDictionary<RingAction, string> Actions)
 {
-    public static ViewLabels From(Localizer localizer, ControlMode control)
+    public static ViewLabels From(Localizer localizer, ControlMode control, ButtonSettings buttons)
     {
-        var prefix = control == ControlMode.Stick ? "stick" : "action";
+        var stick = control == ControlMode.Stick;
         return new(
-            localizer[control == ControlMode.Stick ? "hint.stick" : "hint.main"],
+            localizer[stick ? "hint.stick" : "hint.main"],
             localizer["hint.outside"],
-            Enum.GetValues<RingAction>().ToDictionary(a => a, a => localizer[$"{prefix}.{a.ToString().ToLowerInvariant()}"]));
+            Enum.GetValues<RingAction>().ToDictionary(a => a, a => stick ? StickLabel(localizer, buttons, a) : localizer[$"action.{a.ToString().ToLowerInvariant()}"]));
+    }
+
+    /// <summary>In joystick mode the bar is a legend: each label names the button that does it.</summary>
+    private static string StickLabel(Localizer localizer, ButtonSettings buttons, RingAction action)
+    {
+        var key = $"stick.{action.ToString().ToLowerInvariant()}";
+        return action switch
+        {
+            // At the center, right click deletes and left click types a space whatever the other buttons do.
+            RingAction.Backspace => localizer.Format(key, localizer["button.right"]),
+            RingAction.Space => localizer.Format(key, Button(ButtonAction.Space) ?? localizer["button.left"]),
+            RingAction.Enter => localizer.Format(key, Button(ButtonAction.Enter) ?? localizer["button.none"]),
+            _ => localizer[key],
+        };
+
+        string? Button(ButtonAction wanted) => buttons.ButtonFor(wanted) is { } name ? localizer[$"button.{name}"] : null;
     }
 }
 
@@ -73,6 +89,9 @@ internal sealed class RadialView : FrameworkElement
 
     public int PageIndex { get; set; }
 
+    /// <summary>The page a borrowed one gives way to again; its dot is outlined.</summary>
+    public int? ReturnPage { get; set; }
+
     public int PageCount { get; set; }
 
     public ControlMode Control { get; set; }
@@ -126,7 +145,12 @@ internal sealed class RadialView : FrameworkElement
         {
             var dot = center + new Vector((i - ((PageCount - 1) / 2.0)) * 11, 15);
             var current = i == PageIndex;
-            dc.DrawEllipse(current ? p.Accent : p.Muted, null, dot, current ? 3.5 : 2.5, current ? 3.5 : 2.5);
+            if (current)
+                dc.DrawEllipse(p.Accent, null, dot, 3.5, 3.5);
+            else if (i == ReturnPage)
+                dc.DrawEllipse(null, p.ReturnPen, dot, 3, 3);
+            else
+                dc.DrawEllipse(p.Muted, null, dot, 2.5, 2.5);
         }
 
         // One size for the whole row: a single label shrunk to fit would look out of place next to the others.
@@ -382,6 +406,7 @@ internal sealed class RadialView : FrameworkElement
             PointerPen = Pen(c.Pointer, 3);
             PointerOutline = Pen(c.PointerBorder, 6);
             HintPen = Pen(c.Key, 1.3);
+            ReturnPen = Pen(c.Accent, 1.3);
         }
 
         public SolidColorBrush Backdrop { get; }
@@ -433,6 +458,8 @@ internal sealed class RadialView : FrameworkElement
         public Pen PointerOutline { get; }
 
         public Pen HintPen { get; }
+
+        public Pen ReturnPen { get; }
 
         public static Color ToColor(string text)
         {

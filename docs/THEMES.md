@@ -62,7 +62,7 @@ Colors are `#RRGGBB` or `#AARRGGBB` (`AA` is opacity: `00` transparent, `FF` sol
 | `key` | Key labels, and the outline of the small mice shown in joystick mode. |
 | `keyHover`, `keyHoverBackground` | Label and circle of the key under the pointer. |
 | `hub`, `hubText` | Center button that switches pages. |
-| `accent` | Outline of the hovered item, current page dot, the lit part of the small mice and the joystick dot. |
+| `accent` | Outline of the hovered item, current page dot, the circle around the dot of the page to go back to, the lit part of the small mice and the joystick dot. |
 | `button`, `buttonHover`, `buttonText` | Delete, Space, Enter and Close buttons. |
 | `close` | Close button text, and the pointer when it is outside (click closes). |
 | `pointer`, `pointerBorder` | Pointer ring and its outline. Choose colors different from `keyHoverBackground`: the pointer sits on that circle whenever it is on a key. |

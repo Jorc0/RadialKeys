@@ -20,12 +20,12 @@ body:
     attributes:
       label: RadialKeys version
       description: Shown next to the plugin in Logi Options+, and in the package file name.
-      placeholder: 1.1.0
+      placeholder: 1.2.0
   - type: input
     id: setup
     attributes:
       label: Setup
-      description: Mouse, Windows version, monitors and display scaling, game or app.
+      description: Mouse, Windows version, monitors and display scaling, game or app, and any `buttons` you changed in settings.json.
   - type: textarea
     id: log
     attributes:

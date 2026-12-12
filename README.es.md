@@ -4,7 +4,7 @@
 
 Un teclado en pantalla radial que se maneja solo con el ratón, como los teclados en «margarita» de las consolas. Escribe en la ventana que tenga el foco, incluidos casi todos los juegos, y nunca le quita ese foco. Con un Logitech MX Master 4, cada tecla, botón y cambio de página se nota en el motor háptico del ratón.
 
-> Versión 1.1 para Windows 10/11 ([qué ha cambiado](CHANGELOG.md), en inglés). **¿Lo has probado? [Cuéntanos qué tal](https://github.com/Jorc0/RadialKeys/issues/new?template=feedback.yml)**, aunque sea en dos líneas: es la única forma de saber si funciona más allá de un PC. Los fallos van a [issues](https://github.com/Jorc0/RadialKeys/issues/new?template=bug.yml) y las preguntas e ideas a [discussions](https://github.com/Jorc0/RadialKeys/discussions).
+> Versión 1.2 para Windows 10/11 ([qué ha cambiado](CHANGELOG.md), en inglés). **¿Lo has probado? [Cuéntanos qué tal](https://github.com/Jorc0/RadialKeys/issues/new?template=feedback.yml)**, aunque sea en dos líneas: es la única forma de saber si funciona más allá de un PC. Los fallos van a [issues](https://github.com/Jorc0/RadialKeys/issues/new?template=bug.yml) y las preguntas e ideas a [discussions](https://github.com/Jorc0/RadialKeys/discussions).
 
 ## Cómo se usa
 
@@ -36,6 +36,8 @@ En los dos modos:
 | Botones laterales atrás / adelante | Retroceso (manteniendo, sigue borrando) / espacio |
 | Clic central | Intro (cierra, por defecto) |
 | Rueda horizontal | ← / → |
+
+Esto es lo que hacen los botones de fábrica. A ellos, y al clic derecho en el modo apuntar y hacer clic, se les puede dar otra función, como Mayús o la página de símbolos: ver [Botones del ratón](#botones-del-ratón).
 
 Mientras el teclado está abierto, el cursor de verdad se queda quieto y se tragan todos los eventos del ratón, para que el juego de debajo no reaccione. Los botones que ya estaban pulsados al abrirlo se sueltan con normalidad: no se queda nada enganchado.
 
@@ -95,8 +97,62 @@ Los ajustes, los registros y tus propias distribuciones, temas y traducciones es
 | `deadzone` | `0.35` | Joystick: parte de `travel` que todavía cuenta como centro. |
 | `closeAfterEnter` | `true` | Cerrar el teclado tras pulsar Intro. |
 | `scale` | `1.0` | Tamaño del teclado. |
+| `buttons` | ver [Botones del ratón](#botones-del-ratón) | Qué hace cada botón del ratón. |
 
 Tras editarlos, usa «Recargar ajustes» en el menú de la bandeja.
+
+## Botones del ratón
+
+Las mayúsculas (ABC) y los números y símbolos (123) son páginas del mismo teclado. Se pasa a ellas con la rueda (en el modo apuntar y hacer clic, también haciendo clic en el centro), y siguen ahí hasta que vuelves a pasar página. Un botón puede traer una página solo un momento, como hace la tecla Mayús:
+
+- **Mantenlo pulsado** y la página dura mientras no lo sueltes: mantener, escribir `H`, soltar.
+- **Púlsalo y suéltalo** y la página dura solo hasta la siguiente tecla del anillo; después el teclado vuelve solo a la de antes, así que no hace falta tener nada pulsado mientras apuntas. Un espacio, un Intro o un borrado por el camino no la gastan. Si vuelves a pulsarlo antes de escribir, se cancela.
+
+![Mayús pulsado una vez: mayúsculas para una tecla (izquierda) y vuelta sola a las minúsculas (derecha)](docs/images/shift.png)
+
+Los puntitos del centro son las páginas, y el relleno es la que se ve. Mientras dura una página traída así, el punto de la página a la que vas a volver se ve hueco, solo con el borde.
+
+De fábrica ningún botón lo hace, porque todos tienen ya su función. Para cambiar uno, elige *Abrir carpeta de ajustes* en el menú de la bandeja, abre `settings.json` con el Bloc de notas, cambia ese botón en el bloque `buttons`, guarda y elige *Recargar ajustes*. Si el archivo no tiene bloque `buttons` (lo creó una versión anterior), añádelo antes de la última `}`, con una coma al final de la línea de encima. Los botones que no pongas se quedan como vienen de fábrica. Este ejemplo pone Mayús en el botón lateral de atrás y los símbolos en el de adelante; las otras cuatro líneas son las de fábrica:
+
+```json
+"buttons": {
+  "right": "close",
+  "middle": "enter",
+  "back": "shift",
+  "forward": "symbols",
+  "wheelLeft": "left",
+  "wheelRight": "right"
+}
+```
+
+| Botón | Por defecto | En el ratón |
+|---|---|---|
+| `right` | `close` | Clic derecho. Solo en el modo apuntar y hacer clic; en modo joystick elige teclas. |
+| `middle` | `enter` | Clic central (pulsar la rueda). |
+| `back` | `backspace` | Botón lateral de atrás. |
+| `forward` | `space` | Botón lateral de adelante. |
+| `wheelLeft` | `left` | Rueda horizontal hacia la izquierda, o la rueda inclinada a la izquierda. |
+| `wheelRight` | `right` | Rueda horizontal hacia la derecha, o la rueda inclinada a la derecha. |
+
+| Acción | Qué hace |
+|---|---|
+| `shift` | Trae las mayúsculas (ABC, la página llamada `upper`). En esa página trae las minúsculas (abc), como Mayús con el Bloq Mayús activado. |
+| `symbols` | Trae los números y símbolos (123, la página llamada `symbols`). En esa página trae las minúsculas (abc). |
+| `page:<id>` | Trae una página de la distribución por su id: `lower`, `upper`, `symbols`, y `accents` en la distribución española; por ejemplo, `page:accents`. En tus distribuciones, el `id` de la página. |
+| `enter`, `backspace`, `space` | Pulsa Intro, Retroceso o Espacio. `backspace` sigue borrando mientras mantienes el botón. |
+| `left`, `right` | Pulsa la flecha ← o →. |
+| `nextPage`, `previousPage` | Pasa de página, como la rueda. |
+| `close` | Cierra el teclado. |
+| `none` | Nada. |
+
+Conviene saber:
+
+- El clic izquierdo y la rueda son los mandos propios del teclado y no se pueden cambiar. Tampoco el clic derecho en modo joystick, que allí elige teclas y, en el centro, borra.
+- La rueda horizontal no tiene «soltar», así que una página traída con ella dura siempre una tecla, y volver a mover la rueda no la cancela.
+- Puedes dejar Intro o el espacio sin botón. En el modo apuntar y hacer clic, los botones *Intro* y *Espacio* de la barra siguen escribiéndolos. En modo joystick la barra solo indica qué botón hace cada cosa: el clic izquierdo en el centro sigue escribiendo un espacio, pero si ningún botón tiene `enter` no hay forma de escribir Intro, y la barra muestra ↩ —.
+- Si Logi Options+ u otro programa del ratón le ha dado otra función a un botón, a RadialKeys ya no le llega como ese botón y no puede usarlo. Devuélvelo antes a su función normal en ese programa.
+- Si una acción está mal escrita, sale un aviso del icono de la bandeja al cargar los ajustes y, hasta que la corrijas, RadialKeys usa los valores de fábrica de todos los ajustes, no solo de los botones. Corrige el archivo antes de elegir nada en el menú de la bandeja: si no, se guardan encima los de fábrica y tu versión queda en `settings.json.bak`.
+- Hay dos errores que no avisan: un nombre de botón que no está en la tabla de arriba se pasa por alto, y un `page:` que la distribución no tiene deja el botón sin hacer nada.
 
 ## Traducir y añadir distribuciones
 

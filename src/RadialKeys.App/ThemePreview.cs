@@ -62,7 +62,7 @@ internal static class ThemePreview
             Pointer = control == ControlMode.Stick
                 ? geometry.Center + ((geometry.PetalCenter(1) - geometry.Center) * (RingGeometry.StickDotReach / RingGeometry.PetalDistance))
                 : geometry.GlyphCenter(1, Slot.Right) + new Vec(14, 14),
-            Labels = ViewLabels.From(localizer, control),
+            Labels = ViewLabels.From(localizer, control, new ButtonSettings()),
         };
         var size = new Size(geometry.Width, geometry.Height);
         view.Measure(size);

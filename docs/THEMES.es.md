@@ -62,7 +62,7 @@ Los colores van como `#RRGGBB` o `#AARRGGBB` (`AA` es la opacidad: `00` transpar
 | `key` | Letras de las teclas, y el contorno de los ratoncitos del modo joystick. |
 | `keyHover`, `keyHoverBackground` | Letra y círculo de la tecla bajo el puntero. |
 | `hub`, `hubText` | Botón central que cambia de página. |
-| `accent` | Contorno de lo que está bajo el puntero, punto de la página actual, la parte encendida de los ratoncitos y el punto del joystick. |
+| `accent` | Contorno de lo que está bajo el puntero, punto de la página actual, círculo del punto de la página a la que se vuelve, la parte encendida de los ratoncitos y el punto del joystick. |
 | `button`, `buttonHover`, `buttonText` | Botones Borrar, Espacio, Intro y Cerrar. |
 | `close` | Texto del botón Cerrar, y el puntero cuando está fuera (un clic cierra). |
 | `pointer`, `pointerBorder` | Anillo del puntero y su contorno. Elige colores distintos de `keyHoverBackground`: el puntero está sobre ese círculo siempre que señala una tecla. |

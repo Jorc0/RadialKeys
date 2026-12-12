@@ -4,7 +4,7 @@
 
 A radial on-screen keyboard you drive with the mouse alone, in the spirit of the "daisywheel" keyboards of game consoles. It types into the window that has focus, most games included, and never steals that focus. With a Logitech MX Master 4 every key, button and page change can be felt through the mouse's haptic motor.
 
-> Version 1.1 for Windows 10/11 ([what changed](CHANGELOG.md)). **Tried it? Please [tell us how it went](https://github.com/Jorc0/RadialKeys/issues/new?template=feedback.yml)**, even in two lines: it is the only way to know if it works beyond one PC. Bugs go to [issues](https://github.com/Jorc0/RadialKeys/issues/new?template=bug.yml), questions and ideas to [discussions](https://github.com/Jorc0/RadialKeys/discussions).
+> Version 1.2 for Windows 10/11 ([what changed](CHANGELOG.md)). **Tried it? Please [tell us how it went](https://github.com/Jorc0/RadialKeys/issues/new?template=feedback.yml)**, even in two lines: it is the only way to know if it works beyond one PC. Bugs go to [issues](https://github.com/Jorc0/RadialKeys/issues/new?template=bug.yml), questions and ideas to [discussions](https://github.com/Jorc0/RadialKeys/discussions).
 
 ## How it works
 
@@ -36,6 +36,8 @@ In both modes:
 | Back / forward side buttons | Backspace (hold to keep deleting) / space |
 | Middle click | Enter (closes by default) |
 | Horizontal wheel | ← / → |
+
+These are the jobs the buttons come with. They, and right click in point and click mode, can be given other jobs, such as Shift or the symbols page: see [Mouse buttons](#mouse-buttons).
 
 While the keyboard is open, the real cursor stays still and every mouse event is swallowed, so a game underneath does not react. Buttons held before opening are released normally, so nothing gets stuck.
 
@@ -95,8 +97,62 @@ Settings, logs and your own layouts, themes and translations live in `%APPDATA%\
 | `deadzone` | `0.35` | Joystick: share of `travel` that still counts as the center. |
 | `closeAfterEnter` | `true` | Close the keyboard after Enter. |
 | `scale` | `1.0` | Size of the keyboard. |
+| `buttons` | see [Mouse buttons](#mouse-buttons) | What each mouse button does. |
 
 Use "Reload settings" in the tray menu after editing.
+
+## Mouse buttons
+
+Upper case (ABC) and numbers and symbols (123) are pages of the same keyboard. You turn to them with the wheel (in point and click mode, also by clicking the center), and they stay until you turn the page again. A button can bring a page for a moment instead, the way Shift does:
+
+- **Hold** the button and the page stays until you let go: hold, type `H`, release.
+- **Press and release** it and the page stays for the next key of the ring only, then the keyboard goes back by itself, so nothing has to be held while you aim. A space, Enter or a deletion in between does not use it up. Press the button again before typing to cancel.
+
+![Shift pressed once: upper case for one key (left), then back to lower case by itself (right)](docs/images/shift.png)
+
+The small dots at the center are the pages, and the filled one is the page on screen. While a page is there for a moment, the dot of the page you will go back to shows as a hollow circle.
+
+No button does this out of the box, because every button already has a job. To change one, choose *Open settings folder* in the tray menu, open `settings.json` in Notepad, change that button in the `buttons` block, save, and choose *Reload settings*. If the file has no `buttons` block (an older version created it), add one before the last `}`, with a comma at the end of the line above it. Buttons you leave out keep their default. This example puts Shift on the back side button and the symbols on the forward one; the other four lines are the defaults:
+
+```json
+"buttons": {
+  "right": "close",
+  "middle": "enter",
+  "back": "shift",
+  "forward": "symbols",
+  "wheelLeft": "left",
+  "wheelRight": "right"
+}
+```
+
+| Button | Default | On the mouse |
+|---|---|---|
+| `right` | `close` | Right click. Point and click mode only; in joystick mode it picks keys. |
+| `middle` | `enter` | Middle click (pressing the wheel). |
+| `back` | `backspace` | Back side button. |
+| `forward` | `space` | Forward side button. |
+| `wheelLeft` | `left` | Horizontal wheel to the left, or the wheel tilted left. |
+| `wheelRight` | `right` | Horizontal wheel to the right, or the wheel tilted right. |
+
+| Action | Does |
+|---|---|
+| `shift` | Brings upper case (ABC, the page called `upper`). On that page it brings lower case (abc), like Shift with Caps Lock on. |
+| `symbols` | Brings the numbers and symbols (123, the page called `symbols`). On that page it brings lower case (abc). |
+| `page:<id>` | Brings a page of the layout by its id: `lower`, `upper`, `symbols`, and `accents` in the Spanish layout, for example `page:accents`. In your own layouts, the `id` of the page. |
+| `enter`, `backspace`, `space` | Presses Enter, Backspace or Space. `backspace` keeps deleting while the button is held. |
+| `left`, `right` | Presses the ← or → arrow key. |
+| `nextPage`, `previousPage` | Turns the page, like the wheel. |
+| `close` | Closes the keyboard. |
+| `none` | Nothing. |
+
+Good to know:
+
+- Left click and the wheel are the keyboard's own controls and cannot be changed. Neither can right click in joystick mode, where it picks keys and, at the center, deletes.
+- The horizontal wheel has no release, so a page brought with it always lasts for one key, and pushing the wheel again does not cancel it.
+- You can leave Enter or Space without a button. In point and click mode the *Enter* and *Space* buttons of the bar still type them. In joystick mode the bar only tells you which button does what: left click at the center still types a space, but if no button is set to `enter` there is no way to type Enter, and the bar shows ↩ —.
+- If Logi Options+ or other mouse software gives a button another job, RadialKeys no longer receives it as that button and cannot use it. Set it back to its normal action in that software first.
+- If an action is misspelled, a warning appears from the tray icon when the settings load, and until you fix it RadialKeys uses the default for every setting, not only the buttons. Fix the file before choosing anything in the tray menu: that saves the defaults over it, and your version is kept as `settings.json.bak`.
+- Two mistakes give no warning: a button name that is not in the table above is ignored, and a `page:` that the layout does not have leaves the button doing nothing.
 
 ## Translating and adding layouts
 

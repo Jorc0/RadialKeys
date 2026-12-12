@@ -4,7 +4,7 @@ displayName: RadialKeys
 description: Radial on-screen keyboard driven by the mouse alone, with haptic feedback on the MX Master 4. Types into the focused window, including most games in windowed or borderless mode.
 icon256x256: Icon256x256.png
 pluginFileName: RadialKeysPlugin.dll
-version: 1.1.0
+version: 1.2.0
 author: Jorc0
 copyright: Copyright © 2026 RadialKeys contributors.
 

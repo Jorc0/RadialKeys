@@ -135,7 +135,18 @@ public sealed class Localizer
 
     public string Get(string key, string fallback) => strings.TryGetValue(key, out var value) ? value : fallback;
 
-    public string Format(string key, params object?[] args) => string.Format(CultureInfo.CurrentCulture, this[key], args);
+    public string Format(string key, params object?[] args)
+    {
+        try
+        {
+            return string.Format(CultureInfo.CurrentCulture, this[key], args);
+        }
+        catch (FormatException)
+        {
+            // A translation with a stray brace shows as written rather than stopping the app.
+            return this[key];
+        }
+    }
 
     /// <summary>
     /// Merges every matching file, from English up to the most specific culture, so missing keys fall back gracefully.

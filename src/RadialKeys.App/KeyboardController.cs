@@ -29,7 +29,7 @@ internal sealed class KeyboardController : IDisposable
     private readonly DispatcherTimer repeat;
     private AppSettings settings = new();
     private Layout? layout;
-    private int page;
+    private readonly PageSwitch pages = new();
     private Localizer? localizer;
     private Vec pointer;
     private Hit hit = Hit.None;
@@ -54,7 +54,7 @@ internal sealed class KeyboardController : IDisposable
 
     public bool IsOpen { get; private set; }
 
-    private LayoutPage CurrentPage => layout!.Pages[page];
+    private LayoutPage CurrentPage => layout!.Pages[pages.Current];
 
     public void Configure(AppSettings settings, Layout layout, Localizer localizer, Theme theme)
     {
@@ -66,8 +66,8 @@ internal sealed class KeyboardController : IDisposable
         view.Control = settings.Control;
         view.Scale = settings.Scale;
         view.Theme = theme;
-        view.Labels = ViewLabels.From(localizer, settings.Control);
-        page = 0;
+        view.Labels = ViewLabels.From(localizer, settings.Control, settings.Buttons);
+        pages.Reset(layout.Pages.Count);
         view.InvalidateMeasure();
         Refresh();
     }
@@ -91,7 +91,7 @@ internal sealed class KeyboardController : IDisposable
             return;
         }
 
-        page = 0;
+        pages.Reset(layout.Pages.Count);
         selector.Reset();
         pointer = geometry.Center;
         hit = settings.Control == ControlMode.Stick ? new Hit(HitKind.Hub) : geometry.HitTest(pointer);
@@ -157,7 +157,8 @@ internal sealed class KeyboardController : IDisposable
         if (next != hit)
         {
             hit = next;
-            if (held is MouseAction.Left or MouseAction.Right)
+            // Deleting with a click belongs to what was under the pointer; on a side button it does not.
+            if (held == MouseAction.Left || (held == MouseAction.Right && settings.Control == ControlMode.Stick))
                 StopRepeat();
             if (next.Kind != HitKind.None && !(settings.Control == ControlMode.Stick && next.Kind == HitKind.Hub))
                 haptic(HapticEvent.Hover);
@@ -184,30 +185,84 @@ internal sealed class KeyboardController : IDisposable
             case MouseAction.Left:
                 Activate(hit);
                 break;
-            case MouseAction.Right:
-                Close();
-                break;
             case MouseAction.WheelUp:
                 ChangePage(-1);
                 break;
             case MouseAction.WheelDown:
                 ChangePage(1);
                 break;
-            case MouseAction.Middle:
+            default:
+                Run(Binding(action), action);
+                break;
+        }
+    }
+
+    private ButtonBinding Binding(MouseAction button) => button switch
+    {
+        MouseAction.Right => settings.Buttons.Right,
+        MouseAction.Middle => settings.Buttons.Middle,
+        MouseAction.Back => settings.Buttons.Back,
+        MouseAction.Forward => settings.Buttons.Forward,
+        MouseAction.TiltLeft => settings.Buttons.WheelLeft,
+        MouseAction.TiltRight => settings.Buttons.WheelRight,
+        _ => ButtonAction.None,
+    };
+
+    private void Run(ButtonBinding binding, MouseAction button)
+    {
+        // Tilting the wheel has no release to wait for, so there every action is a single press.
+        var holds = button is not (MouseAction.TiltLeft or MouseAction.TiltRight);
+        switch (binding.Action)
+        {
+            case ButtonAction.Enter:
                 Emit(KeyToken.FromKey(NamedKey.Enter));
                 break;
-            case MouseAction.Back:
-                HoldBackspace(action);
+            case ButtonAction.Backspace when holds:
+                HoldBackspace(button);
                 break;
-            case MouseAction.Forward:
+            case ButtonAction.Backspace:
+                Emit(KeyToken.FromKey(NamedKey.Backspace));
+                break;
+            case ButtonAction.Space:
                 Emit(KeyToken.FromText(" "));
                 break;
-            case MouseAction.TiltLeft:
+            case ButtonAction.Left:
                 Emit(KeyToken.FromKey(NamedKey.Left));
                 break;
-            case MouseAction.TiltRight:
+            case ButtonAction.Right:
                 Emit(KeyToken.FromKey(NamedKey.Right));
                 break;
+            case ButtonAction.NextPage:
+                ChangePage(1);
+                break;
+            case ButtonAction.PreviousPage:
+                ChangePage(-1);
+                break;
+            case ButtonAction.Close:
+                Close();
+                break;
+            case ButtonAction.Page:
+                BorrowPage(binding.Page, holds ? (int)button : null);
+                break;
+        }
+    }
+
+    /// <summary>A layout without that page leaves the button with nothing to do.</summary>
+    private void BorrowPage(string? id, int? button)
+    {
+        var all = layout!.Pages;
+        for (var i = 0; i < all.Count; i++)
+        {
+            if (all[i].Id != id)
+                continue;
+
+            if (pages.Borrow(i, button))
+            {
+                haptic(HapticEvent.Page);
+                Refresh();
+            }
+
+            return;
         }
     }
 
@@ -242,6 +297,8 @@ internal sealed class KeyboardController : IDisposable
     {
         if (held == button)
             StopRepeat();
+        if (pages.Release((int)button))
+            Refresh();
     }
 
     private void StopRepeat()
@@ -258,9 +315,7 @@ internal sealed class KeyboardController : IDisposable
     {
         if (selector.Sector != RadialSelector.Center)
         {
-            var token = CurrentPage[selector.Sector, slot];
-            if (!token.IsEmpty)
-                Emit(token);
+            PressKey(selector.Sector, slot);
             return;
         }
 
@@ -286,9 +341,7 @@ internal sealed class KeyboardController : IDisposable
         switch (target.Kind)
         {
             case HitKind.Key:
-                var token = CurrentPage[target.Petal, target.Slot];
-                if (!token.IsEmpty)
-                    Emit(token);
+                PressKey(target.Petal, target.Slot);
                 break;
             case HitKind.Hub:
                 ChangePage(1);
@@ -306,8 +359,18 @@ internal sealed class KeyboardController : IDisposable
         }
     }
 
-    private void Emit(KeyToken token)
+    private void PressKey(int petal, Slot slot)
     {
+        var token = CurrentPage[petal, slot];
+        if (token.IsEmpty)
+            return;
+
+        Emit(token, fromRing: true);
+    }
+
+    private void Emit(KeyToken token, bool fromRing = false)
+    {
+        pages.Typed(fromRing);
         if (token.Text is { } text)
         {
             sender.SendText(text);
@@ -364,8 +427,7 @@ internal sealed class KeyboardController : IDisposable
 
     private void ChangePage(int delta)
     {
-        var count = layout!.Pages.Count;
-        page = (((page + delta) % count) + count) % count;
+        pages.Turn(delta);
         haptic(HapticEvent.Page);
         Refresh();
     }
@@ -378,7 +440,8 @@ internal sealed class KeyboardController : IDisposable
         var current = CurrentPage;
         view.Page = current;
         view.PageName = localizer.Get($"page.{current.Id}", current.Id);
-        view.PageIndex = page;
+        view.PageIndex = pages.Current;
+        view.ReturnPage = pages.IsBorrowed ? pages.Turned : null;
         view.PageCount = layout.Pages.Count;
         view.Echo = echo.ToString();
         view.Hit = hit;

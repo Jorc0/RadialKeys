@@ -51,12 +51,15 @@ public sealed class AppSettings
 
     public double Scale { get; set; } = 1.0;
 
+    public ButtonSettings Buttons { get; set; } = new();
+
     public AppSettings Normalize()
     {
         PointerSpeed = Math.Clamp(PointerSpeed, 0.2, 5);
         Travel = Math.Clamp(Travel, 30, 1000);
         Deadzone = Math.Clamp(Deadzone, 0.05, 0.9);
         Scale = Math.Clamp(Scale, 0.5, 3);
+        Buttons ??= new ButtonSettings();
         return this;
     }
 }
