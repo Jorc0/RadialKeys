@@ -187,6 +187,10 @@ Las vibraciones se cambian en `src/RadialKeysPlugin/package/events/extra/eventMa
 
 RadialKeys no recoge nada ni se conecta a la red. Mientras el teclado está abierto, lee el ratón para manejarlo y manda a la ventana activa las teclas que eliges; nada de eso se guarda. Solo escribe su archivo de ajustes y un registro local (arranques, ajustes, en qué punto de la pantalla se abrió el teclado y errores; nunca el texto escrito), los dos en la carpeta de ajustes. Además, el .NET que lleva incluido desempaqueta sus bibliotecas nativas en la carpeta temporal la primera vez que se ejecuta.
 
+## Apoyar
+
+RadialKeys es gratis y lo seguirá siendo. Si te es útil, puedes invitarme a un café en [Ko-fi](https://ko-fi.com/jorc0) o [Buy Me a Coffee](https://buymeacoffee.com/jorc0).
+
 ## Licencia
 
 [MIT](LICENSE)

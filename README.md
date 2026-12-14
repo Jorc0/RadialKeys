@@ -187,6 +187,10 @@ Waveforms can be changed in `src/RadialKeysPlugin/package/events/extra/eventMapp
 
 RadialKeys collects nothing and never connects to the network. While the keyboard is open it reads mouse input to drive it and sends the keys you choose to the focused window; none of that is recorded. It writes only its settings file and a local log (starts, settings, where on screen the keyboard opened, errors; never typed text), both in the settings folder. The bundled .NET runtime also unpacks its native libraries to the temp folder on first run.
 
+## Support
+
+RadialKeys is free and will stay free. If it is useful to you, you can buy me a coffee on [Ko-fi](https://ko-fi.com/jorc0) or [Buy Me a Coffee](https://buymeacoffee.com/jorc0).
+
 ## License
 
 [MIT](LICENSE)
